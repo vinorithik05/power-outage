@@ -185,6 +185,7 @@
   let kills = 0;
   let gathered = 0;
   let score = 0;
+  let lowPowerWarning = false;
   let audioOn = false;
   let audioContext;
 
@@ -238,7 +239,15 @@
     kills = 0;
     gathered = 0;
     score = 0;
-    generators = mission.generatorPositions.map(([x, y]) => ({ x, y, repaired: false, progress: 0 }));
+    lowPowerWarning = false;
+    generators = mission.generatorPositions.map(([x, y]) => ({
+      x,
+      y,
+      repaired: false,
+      progress: 0,
+      sparkTimer: 0,
+      repairSoundTimer: 0
+    }));
     const arenaScale = clamp(width / 600, .68, 1.15);
     hazards = mission.hazards.map(hazard => ({
       ...hazard,
@@ -345,6 +354,12 @@
     const powerOutput = getPowerOutput();
     ui.powerStatus.textContent = `AUXILIARY LIGHT: ${Math.round(powerOutput)}%`;
     ui.powerIndicator.classList.toggle("low-power", powerOutput < 40);
+    if (powerOutput < 25 && !lowPowerWarning) {
+      playTone(165, .32, "sine", .035);
+      lowPowerWarning = true;
+    } else if (powerOutput > 35) {
+      lowPowerWarning = false;
+    }
   }
 
   function getPowerOutput() {
@@ -429,6 +444,7 @@
       const aggression = 1 + darkness * mission.chaseBoost;
       moveEntity(enemy, (ex / distance) * enemy.speed * aggression * dt, (ey / distance) * enemy.speed * aggression * dt, solids);
       enemy.wobble += dt * 5;
+      enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       const contactX = player.x - enemy.x;
       const contactY = player.y - enemy.y;
       const contactDistance = Math.hypot(contactX, contactY) || 1;
@@ -454,8 +470,11 @@
         if (enemy.dead) continue;
         if (Math.hypot(enemy.x - shot.x, enemy.y - shot.y) < enemy.radius + shot.radius) {
           enemy.health -= shot.damage;
+          enemy.hitFlash = .14;
           shot.life = 0;
           burst(shot.x, shot.y, palette.gold, 4);
+          burst(enemy.x, enemy.y, enemy.stalker ? "#f08bdc" : "#ffd78a", 3);
+          playTone(285, .055, "square", .022);
           if (enemy.health <= 0) defeatEnemy(enemy);
           break;
         }
@@ -525,19 +544,36 @@
 
     if (repairTarget >= 0) {
       const generator = generators[repairTarget];
+      const site = sites[repairTarget];
       ui.repairPrompt.classList.remove("hidden", "exit-prompt");
       ui.repairKey.textContent = "E";
       ui.repairTitle.textContent = keys.has("e")
         ? `REPAIRING GENERATOR ${repairTarget + 1}`
         : `HOLD E · GENERATOR ${repairTarget + 1}`;
-      if (keys.has("e")) generator.progress = Math.min(1, generator.progress + dt / 3);
-      else generator.progress = Math.max(0, generator.progress - dt * .35);
+      if (keys.has("e")) {
+        generator.progress = Math.min(1, generator.progress + dt / 3);
+        generator.sparkTimer += dt;
+        generator.repairSoundTimer += dt;
+        if (generator.sparkTimer >= .16) {
+          generator.sparkTimer = 0;
+          burst(site.x + (Math.random() - .5) * 28, site.y - 24, "#f5c769", 3);
+        }
+        if (generator.repairSoundTimer >= .48) {
+          generator.repairSoundTimer = 0;
+          playTone(510 + generator.progress * 180, .055, "square", .018);
+        }
+      } else {
+        generator.progress = Math.max(0, generator.progress - dt * .35);
+        generator.sparkTimer = 0;
+        generator.repairSoundTimer = 0;
+      }
       ui.repairProgress.style.width = `${generator.progress * 100}%`;
       ui.repairPercent.textContent = `${Math.floor(generator.progress * 100)}%`;
       if (generator.progress >= 1) {
         generator.repaired = true;
         score += 250;
         repairTarget = -1;
+        burst(site.x, site.y - 20, "#91f3d0", 18);
         playTone(440, .22, "sine", .06);
         window.setTimeout(() => playTone(660, .35, "sine", .05), 130);
         exitUnlocked = generators.every(item => item.repaired);
@@ -595,6 +631,7 @@
       maxHealth: stalker ? 28 : brute ? 64 : 34,
       damage: stalker ? 8 : brute ? 18 : mission.enemyDamage,
       wobble: Math.random() * Math.PI * 2,
+      hitFlash: 0,
       dead: false,
       brute,
       stalker
@@ -621,6 +658,7 @@
     pickups.push({ x: enemy.x, y: enemy.y, radius: 5, value: 1, collected: false, phase: Math.random() * 6 });
     const color = enemy.stalker ? "#d875bc" : enemy.brute ? "#df9c71" : palette.enemy;
     burst(enemy.x, enemy.y, color, 10);
+    playTone(enemy.stalker ? 760 : 350, .09, "triangle", .025);
   }
 
   function burst(x, y, color, count) {
@@ -668,6 +706,7 @@
   function endGame() {
     state = "over";
     player.health = 0;
+    playTone(110, .48, "sawtooth", .07);
     updateHud();
     ui.repairPrompt.classList.add("hidden");
     ui.finalTime.textContent = formatTime(elapsed);
@@ -678,6 +717,9 @@
 
   function winGame() {
     state = "victory";
+    playTone(523, .2, "sine", .055);
+    window.setTimeout(() => playTone(659, .24, "sine", .055), 110);
+    window.setTimeout(() => playTone(784, .34, "sine", .06), 250);
     ui.victoryTime.textContent = formatTime(elapsed);
     if (mission.number < LEVELS.length) {
       const nextMission = LEVELS[mission.number];
@@ -723,15 +765,31 @@
     const darkness = 1 - getPowerOutput() / 100;
     if (darkness <= 0) return;
 
-    const lightRadius = Math.min(width, height) * (.92 - darkness * .34);
-    const flicker = elapsed > 5 ? Math.max(0, Math.sin(elapsed * 1.7)) * darkness * .045 : 0;
+    const lightRadius = Math.min(width, height) * (.92 - darkness * .42);
+    const flicker = elapsed > 5
+      ? Math.max(0, Math.sin(elapsed * 1.7) + Math.sin(elapsed * 13) * .16) * darkness * .065
+      : 0;
     const veil = ctx.createRadialGradient(player.x, player.y, 12, player.x, player.y, lightRadius);
     veil.addColorStop(0, `rgba(0, 0, 0, ${darkness * .035 + flicker})`);
     veil.addColorStop(.38, `rgba(0, 0, 0, ${darkness * .22 + flicker})`);
     veil.addColorStop(.72, `rgba(0, 0, 0, ${darkness * .58 + flicker})`);
     veil.addColorStop(1, `rgba(0, 0, 0, ${darkness * .88 + flicker})`);
+    ctx.save();
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = "lighter";
+    for (const generator of generatorSites()) {
+      if (!generator.repaired) continue;
+      const radius = Math.min(width, height) * .24;
+      const pulse = .8 + Math.sin(elapsed * 2.4 + generator.x) * .2;
+      const glow = ctx.createRadialGradient(generator.x, generator.y, 2, generator.x, generator.y, radius);
+      glow.addColorStop(0, `rgba(94, 224, 172, ${.2 * pulse})`);
+      glow.addColorStop(.3, `rgba(75, 186, 152, ${.08 * pulse})`);
+      glow.addColorStop(1, "rgba(45, 136, 117, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(generator.x - radius, generator.y - radius, radius * 2, radius * 2);
+    }
+    ctx.restore();
   }
 
   function drawHazards() {
@@ -1082,6 +1140,30 @@
       ctx.fillRect(-31, 48, 62 * generator.progress, 2);
     }
 
+    drawGeneratorLightning(generator, index);
+    ctx.restore();
+  }
+
+  function drawGeneratorLightning(generator, index) {
+    const active = generator.repaired || (repairTarget === index && generator.progress > 0);
+    if (!active) return;
+    const intensity = generator.repaired ? 1 : generator.progress;
+    const flicker = .45 + Math.max(0, Math.sin(elapsed * 24 + index * 3)) * .55;
+    ctx.save();
+    ctx.globalAlpha = intensity * flicker;
+    ctx.strokeStyle = generator.repaired ? "#a5ffe0" : "#ffd477";
+    ctx.shadowColor = generator.repaired ? "#51f0be" : "#f4aa43";
+    ctx.shadowBlur = generator.repaired ? 12 : 8;
+    ctx.lineWidth = 1.4;
+    for (let bolt = 0; bolt < 3; bolt++) {
+      const angle = elapsed * 2.8 + bolt * Math.PI * 2 / 3 + index;
+      ctx.beginPath();
+      ctx.moveTo(17 + Math.cos(angle) * 17, -2 + Math.sin(angle) * 17);
+      ctx.lineTo(17 + Math.cos(angle + .18) * 24, -2 + Math.sin(angle + .18) * 24);
+      ctx.lineTo(17 + Math.cos(angle - .11) * 30, -2 + Math.sin(angle - .11) * 30);
+      ctx.lineTo(17 + Math.cos(angle + .05) * 35, -2 + Math.sin(angle + .05) * 35);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1132,14 +1214,15 @@
   }
 
   function drawEnemy(enemy) {
+    const hit = enemy.hitFlash > 0;
     ctx.save();
     ctx.translate(enemy.x, enemy.y + Math.sin(enemy.wobble) * 1.4);
     if (enemy.stalker) ctx.scale(.82, 1.15);
     ctx.fillStyle = "rgba(0, 0, 0, .28)";
     ctx.beginPath(); ctx.ellipse(1, enemy.radius * .7, enemy.radius * 1.3, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowColor = enemy.stalker ? "rgba(223,96,185,.62)" : enemy.brute ? "rgba(223,156,113,.35)" : "rgba(198,111,103,.35)";
-    ctx.shadowBlur = enemy.stalker ? 15 : 10;
-    ctx.fillStyle = enemy.stalker ? "#69365f" : enemy.brute ? "#744d42" : palette.enemy;
+    ctx.shadowColor = hit ? "#fff1bd" : enemy.stalker ? "rgba(223,96,185,.62)" : enemy.brute ? "rgba(223,156,113,.35)" : "rgba(198,111,103,.35)";
+    ctx.shadowBlur = hit ? 20 : enemy.stalker ? 15 : 10;
+    ctx.fillStyle = hit ? "#fff0c4" : enemy.stalker ? "#69365f" : enemy.brute ? "#744d42" : palette.enemy;
     ctx.beginPath();
     ctx.moveTo(-enemy.radius, 2);
     ctx.lineTo(-enemy.radius * .72, -enemy.radius * .8);
