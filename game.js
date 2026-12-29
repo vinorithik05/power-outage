@@ -45,7 +45,8 @@
     victoryEyebrow: document.getElementById("victory-eyebrow"),
     victoryHeading: document.getElementById("victory-heading"),
     victoryMessage: document.getElementById("victory-message"),
-    victoryButtonLabel: document.getElementById("victory-button-label")
+    victoryButtonLabel: document.getElementById("victory-button-label"),
+    victoryFootnote: document.getElementById("victory-footnote")
   };
 
   const keys = new Set();
@@ -85,7 +86,8 @@
       stalkerSpeed: 60,
       bruteAfter: 38,
       bruteChance: .17,
-      bruteSpeed: 31
+      bruteSpeed: 31,
+      hazards: []
     },
     {
       number: 2,
@@ -113,7 +115,11 @@
       stalkerSpeed: 64,
       bruteAfter: 35,
       bruteChance: .14,
-      bruteSpeed: 32
+      bruteSpeed: 32,
+      hazards: [
+        { x: .50, y: .35, driftX: .25, driftY: .025, speed: .62, phase: 0, radius: 34, damage: 12 },
+        { x: .50, y: .66, driftX: .25, driftY: .025, speed: .62, phase: Math.PI, radius: 34, damage: 12 }
+      ]
     }
   ];
 
@@ -129,6 +135,7 @@
   let damageFlash = 0;
   let player;
   let generators = [];
+  let hazards = [];
   let repairTarget = -1;
   let exitUnlocked = false;
   let enemies = [];
@@ -164,6 +171,14 @@
     draw();
   }
 
+  function updateHazardPositions() {
+    for (const hazard of hazards) {
+      const phase = elapsed * hazard.speed + hazard.phase;
+      hazard.currentX = width * (hazard.x + Math.sin(phase) * hazard.driftX);
+      hazard.currentY = height * (hazard.y + Math.sin(phase * .8) * hazard.driftY);
+    }
+  }
+
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
@@ -182,6 +197,14 @@
     kills = 0;
     gathered = 0;
     generators = mission.generatorPositions.map(([x, y]) => ({ x, y, repaired: false, progress: 0 }));
+    const arenaScale = clamp(width / 600, .68, 1.15);
+    hazards = mission.hazards.map(hazard => ({
+      ...hazard,
+      radius: hazard.radius * arenaScale,
+      currentX: 0,
+      currentY: 0
+    }));
+    updateHazardPositions();
     repairTarget = -1;
     exitUnlocked = false;
     enemies = [];
@@ -255,7 +278,7 @@
     ui.tutorialRepair.textContent = `Hold E near each of the ${generators.length} generators until its bar fills.`;
     ui.tutorialAvoid.textContent = mission.number === 1
       ? "Keep clear of slow enemies; contact drains your suit integrity."
-      : "Avoid the faster hostiles; contact drains your suit integrity.";
+      : "Avoid faster hostiles and moving arc fields; contact drains suit integrity.";
     const powerOutput = getPowerOutput();
     ui.powerStatus.textContent = `AUXILIARY LIGHT: ${Math.round(powerOutput)}%`;
     ui.powerIndicator.classList.toggle("low-power", powerOutput < 40);
@@ -290,12 +313,28 @@
     const solids = arenaSolids();
     moveEntity(player, (dx / magnitude) * player.speed * dt, (dy / magnitude) * player.speed * dt, solids);
     updateGeneratorRepairs(dt);
+    updateHazardPositions();
     if (exitUnlocked && isAtExit()) {
       winGame();
       return;
     }
 
     const darkness = 1 - getPowerOutput() / 100;
+    for (const hazard of hazards) {
+      if (Math.hypot(player.x - hazard.currentX, player.y - hazard.currentY) < player.radius + hazard.radius && player.invulnerable <= 0) {
+        player.health = Math.max(0, player.health - hazard.damage);
+        player.invulnerable = .72;
+        damageFlash = .2;
+        playTone(190, .14, "sawtooth", .05);
+        burst(player.x, player.y, "#e99552", 8);
+        if (player.health === 0) {
+          endGame();
+          return;
+        }
+        break;
+      }
+    }
+
     const spawnInterval = Math.max(
       mission.minSpawnInterval,
       mission.spawnInterval - elapsed / (mission.darknessDuration * 3) - darkness * mission.darknessSpawnReduction
@@ -576,13 +615,15 @@
     if (mission.number < LEVELS.length) {
       ui.victoryEyebrow.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} COMPLETE`;
       ui.victoryHeading.innerHTML = `Next<br><em>level.</em>`;
-      ui.victoryMessage.textContent = "Level 02 brings three generators, faster hostiles, and less light. Continue in ";
+      ui.victoryMessage.textContent = "Level 02 brings three generators, faster hostiles, and less light. Level 01 cleared in ";
       ui.victoryButtonLabel.textContent = "ENTER LEVEL 02";
+      ui.victoryFootnote.textContent = "THE SUBSTATION IS NEXT";
     } else {
       ui.victoryEyebrow.textContent = "SUBSTATION RESTORED · EXIT REACHED";
       ui.victoryHeading.innerHTML = `Power<br><em>returned.</em>`;
       ui.victoryMessage.textContent = "You brought all three generators online in ";
       ui.victoryButtonLabel.textContent = "REPLAY LEVEL 02";
+      ui.victoryFootnote.textContent = "MERIDIAN IS BACK ON THE GRID";
     }
     ui.victory.classList.remove("hidden");
   }
@@ -592,6 +633,7 @@
     ctx.fillStyle = palette.grass;
     ctx.fillRect(0, 0, width, height);
     drawGround();
+    drawHazards();
     drawStation();
     for (const pickup of pickups) drawPickup(pickup);
     for (const enemy of enemies) drawEnemy(enemy);
@@ -619,6 +661,49 @@
     veil.addColorStop(1, `rgba(0, 0, 0, ${darkness * .88 + flicker})`);
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, width, height);
+  }
+
+  function drawHazards() {
+    for (const hazard of hazards) {
+      const pulse = .5 + Math.sin(elapsed * 6 + hazard.phase) * .5;
+      ctx.save();
+      ctx.translate(hazard.currentX, hazard.currentY);
+      ctx.fillStyle = `rgba(204, 91, 48, ${.08 + pulse * .07})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, hazard.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(243, 146, 75, ${.45 + pulse * .38})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -elapsed * 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, hazard.radius - 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = `rgba(247, 185, 107, ${.38 + pulse * .4})`;
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 4; i++) {
+        const angle = elapsed * 1.3 + i * Math.PI / 2 + hazard.phase;
+        const inner = hazard.radius * .28;
+        const outer = hazard.radius * (.72 + pulse * .12);
+        const middle = (inner + outer) * .5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+        ctx.lineTo(Math.cos(angle + .18) * middle, Math.sin(angle + .18) * middle);
+        ctx.lineTo(Math.cos(angle - .12) * outer, Math.sin(angle - .12) * outer);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#f4b76c";
+      ctx.shadowColor = "#e66f3d";
+      ctx.shadowBlur = 12 + pulse * 8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3 + pulse * 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawGround() {
