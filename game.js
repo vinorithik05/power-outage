@@ -168,10 +168,7 @@
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
     const magnitude = Math.hypot(dx, dy) || 1;
     const solids = arenaSolids();
-    const nextX = clamp(player.x + (dx / magnitude) * player.speed * dt, 22 + player.radius, width - 22 - player.radius);
-    if (!circleHitsSolid(nextX, player.y, player.radius, solids)) player.x = nextX;
-    const nextY = clamp(player.y + (dy / magnitude) * player.speed * dt, 22 + player.radius, height - 22 - player.radius);
-    if (!circleHitsSolid(player.x, nextY, player.radius, solids)) player.y = nextY;
+    moveEntity(player, (dx / magnitude) * player.speed * dt, (dy / magnitude) * player.speed * dt, solids);
 
     const spawnInterval = Math.max(.36, 1.38 - elapsed * .008);
     if (spawnClock >= spawnInterval) {
@@ -198,10 +195,7 @@
       const ex = player.x - enemy.x;
       const ey = player.y - enemy.y;
       const distance = Math.hypot(ex, ey) || 1;
-      const enemyX = enemy.x + (ex / distance) * enemy.speed * dt;
-      if (!circleHitsSolid(enemyX, enemy.y, enemy.radius, solids)) enemy.x = enemyX;
-      const enemyY = enemy.y + (ey / distance) * enemy.speed * dt;
-      if (!circleHitsSolid(enemy.x, enemyY, enemy.radius, solids)) enemy.y = enemyY;
+      moveEntity(enemy, (ex / distance) * enemy.speed * dt, (ey / distance) * enemy.speed * dt, solids);
       enemy.wobble += dt * 5;
       if (distance < enemy.radius + player.radius && player.invulnerable <= 0) {
         player.health -= enemy.damage;
@@ -424,6 +418,23 @@
       const closestY = clamp(y, solid.y - solid.halfHeight, solid.y + solid.halfHeight);
       return Math.hypot(x - closestX, y - closestY) < radius;
     });
+  }
+
+  function moveEntity(entity, dx, dy, solids) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / Math.max(1, entity.radius * .5)));
+    const stepX = dx / steps;
+    const stepY = dy / steps;
+    const minX = 22 + entity.radius;
+    const maxX = width - 22 - entity.radius;
+    const minY = 22 + entity.radius;
+    const maxY = height - 22 - entity.radius;
+
+    for (let i = 0; i < steps; i++) {
+      const nextX = clamp(entity.x + stepX, minX, maxX);
+      if (!circleHitsSolid(nextX, entity.y, entity.radius, solids)) entity.x = nextX;
+      const nextY = clamp(entity.y + stepY, minY, maxY);
+      if (!circleHitsSolid(entity.x, nextY, entity.radius, solids)) entity.y = nextY;
+    }
   }
 
   function drawStation() {
