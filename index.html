@@ -23,7 +23,11 @@
           <button class="nav-button" id="quick-restart-button" type="button" aria-label="Restart current level" title="Restart current level">
             <span class="nav-label">RESTART</span><span aria-hidden="true">↻</span>
           </button>
+          <button class="nav-button hidden" id="pause-button" type="button" aria-label="Pause game" title="Pause game">
+            <span aria-hidden="true">Ⅱ</span><span class="nav-label">PAUSE</span>
+          </button>
         </div>
+        <button class="icon-button" id="settings-button" type="button" aria-label="Open settings" title="Settings">⚙</button>
         <button class="icon-button" id="sound-toggle" type="button" aria-label="Toggle sound" title="Toggle sound">♫</button>
       </div>
     </header>
@@ -82,7 +86,40 @@
             <h1>Keep the<br><em>current.</em></h1>
             <p>Move with WASD or the arrow keys. Hold E near each generator until its repair bar fills. Avoid enemy contact and reach the exit.</p>
             <button class="primary-button" id="start-button" type="button">ENTER THE PLANT <span>→</span></button>
+            <div class="menu-buttons">
+              <button class="secondary-button" id="menu-levels-button" type="button">LEVEL SELECT <span>▦</span></button>
+              <button class="secondary-button" id="menu-settings-button" type="button">SETTINGS <span>⚙</span></button>
+            </div>
             <div class="start-footnote">WASD / ARROWS TO MOVE <span>·</span> HOLD E NEAR A GENERATOR</div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="level-select-screen">
+          <div class="menu-card">
+            <div class="eyebrow"><span></span> MISSION ARCHIVE</div>
+            <h2>Select a <em>level.</em></h2>
+            <p>Choose any of the three Meridian station missions.</p>
+            <div class="level-options" id="level-options"></div>
+            <button class="back-button" id="level-select-back" type="button"><span>←</span> BACK TO MAIN MENU</button>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="settings-screen">
+          <div class="menu-card settings-card">
+            <div class="eyebrow"><span></span> SYSTEM PREFERENCES</div>
+            <h2>Game <em>settings.</em></h2>
+            <p>Adjust your field kit before heading back into the station.</p>
+            <div class="settings-row">
+              <div><b>Sound effects</b><small>Ambient and survival audio cues</small></div>
+              <button class="setting-toggle" id="settings-sound-toggle" type="button" aria-pressed="false">SOUND OFF</button>
+            </div>
+            <div class="settings-controls">
+              <b>CONTROLS</b>
+              <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · Move</span>
+              <span><kbd>E</kbd> · Repair nearby generators</span>
+              <span><kbd>Ⅱ</kbd> · Pause during a shift</span>
+            </div>
+            <button class="back-button" id="settings-back" type="button"><span>←</span> BACK</button>
           </div>
         </div>
 
@@ -101,7 +138,18 @@
             <h1>Shift<br><em>ended.</em></h1>
             <p>You held the plant for <b id="final-time">00:00</b> and reached level <b id="final-level">1</b>.</p>
             <button class="primary-button" id="restart-button" type="button"><b id="restart-button-label">RETRY LEVEL 01</b><span>↻</span></button>
+            <button class="back-button" id="game-over-menu-button" type="button"><span>←</span> MAIN MENU</button>
             <div class="start-footnote">MERIDIAN NEEDS ITS POWER BACK</div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="pause-screen">
+          <div class="overlay-card">
+            <div class="eyebrow"><span></span> SHIFT ON HOLD</div>
+            <h1>Take a<br><em>breath.</em></h1>
+            <p>The station is paused. Resume when you are ready.</p>
+            <button class="primary-button" id="resume-button" type="button">RESUME SHIFT <span>▶</span></button>
+            <button class="back-button" id="pause-menu-button" type="button"><span>←</span> MAIN MENU</button>
           </div>
         </div>
 
@@ -111,6 +159,7 @@
             <h1 id="victory-heading">Power<br><em>returned.</em></h1>
             <p><span id="victory-message">You brought both generators online in</span> <b id="victory-time">00:00</b>.</p>
             <button class="primary-button" id="victory-restart-button" type="button"><b id="victory-button-label">RUN ANOTHER SHIFT</b><span>↻</span></button>
+            <button class="back-button" id="victory-menu-button" type="button"><span>←</span> MAIN MENU</button>
             <div class="start-footnote" id="victory-footnote">MERIDIAN IS BACK ON THE GRID</div>
           </div>
         </div>

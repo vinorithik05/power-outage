@@ -5,9 +5,17 @@
   const ctx = canvas.getContext("2d");
   const ui = {
     start: document.getElementById("start-screen"),
+    levelSelect: document.getElementById("level-select-screen"),
+    levelOptions: document.getElementById("level-options"),
+    settings: document.getElementById("settings-screen"),
+    pause: document.getElementById("pause-screen"),
     level: document.getElementById("level-screen"),
     over: document.getElementById("game-over-screen"),
     victory: document.getElementById("victory-screen"),
+    gameActions: document.getElementById("game-actions"),
+    pauseButton: document.getElementById("pause-button"),
+    soundToggle: document.getElementById("sound-toggle"),
+    settingsSoundToggle: document.getElementById("settings-sound-toggle"),
     upgrades: document.getElementById("upgrade-options"),
     repairPrompt: document.getElementById("repair-prompt"),
     repairKey: document.querySelector(".repair-key"),
@@ -168,6 +176,8 @@
   let height = 0;
   let dpr = 1;
   let state = "title";
+  let settingsReturnState = "title";
+  let settingsReturnScreen = null;
   let lastFrame = 0;
   let elapsed = 0;
   let spawnClock = 0;
@@ -290,10 +300,110 @@
     resetGame(levelNumber);
     state = "playing";
     hideOverlays();
-    document.getElementById("game-actions").classList.remove("hidden");
+    updateGameActions();
     lastFrame = performance.now();
     requestAnimationFrame(loop);
     if (audioOn) ensureAudio();
+  }
+
+  function showLevelSelect() {
+    state = "title";
+    hideOverlays();
+    updateGameActions();
+    renderLevelOptions();
+    ui.levelSelect.classList.remove("hidden");
+  }
+
+  function renderLevelOptions() {
+    const descriptions = [
+      "2 generators · Slow hostiles · Tutorial",
+      "3 generators · Moving arc fields · Substation",
+      "4 generators · Electrical floor zones · Hard challenge"
+    ];
+    ui.levelOptions.replaceChildren();
+    LEVELS.forEach((level, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "level-option";
+      const number = document.createElement("span");
+      number.className = "level-number";
+      number.textContent = String(level.number).padStart(2, "0");
+      const copy = document.createElement("span");
+      copy.className = "level-copy";
+      const title = document.createElement("b");
+      title.textContent = level.label;
+      const detail = document.createElement("small");
+      detail.textContent = descriptions[index];
+      copy.append(title, detail);
+      const arrow = document.createElement("span");
+      arrow.className = "level-arrow";
+      arrow.textContent = "→";
+      button.append(number, copy, arrow);
+      button.addEventListener("click", () => startGame(level.number), { once: true });
+      ui.levelOptions.append(button);
+    });
+  }
+
+  function openSettings() {
+    if (state === "settings") return;
+    settingsReturnState = state;
+    settingsReturnScreen = [ui.start, ui.levelSelect, ui.pause, ui.level, ui.over, ui.victory]
+      .find(screen => !screen.classList.contains("hidden")) || null;
+    if (state === "playing") keys.clear();
+    state = "settings";
+    hideOverlays();
+    updateGameActions();
+    updateSoundControls();
+    ui.settings.classList.remove("hidden");
+  }
+
+  function closeSettings() {
+    if (state !== "settings") return;
+    ui.settings.classList.add("hidden");
+    state = settingsReturnState;
+    if (state === "playing") {
+      hideOverlays();
+      lastFrame = performance.now();
+      updateGameActions();
+      requestAnimationFrame(loop);
+      return;
+    }
+    if (settingsReturnScreen) settingsReturnScreen.classList.remove("hidden");
+    else ui.start.classList.remove("hidden");
+    updateGameActions();
+  }
+
+  function updateGameActions() {
+    const showActions = !["title", "settings"].includes(state);
+    ui.gameActions.classList.toggle("hidden", !showActions);
+    const canPause = state === "playing" || state === "paused";
+    ui.pauseButton.classList.toggle("hidden", !canPause);
+    const paused = state === "paused";
+    ui.pauseButton.innerHTML = `<span aria-hidden="true">${paused ? "▶" : "Ⅱ"}</span><span class="nav-label">${paused ? "RESUME" : "PAUSE"}</span>`;
+    ui.pauseButton.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+    ui.pauseButton.title = paused ? "Resume game" : "Pause game";
+  }
+
+  function togglePause() {
+    if (state === "playing") {
+      keys.clear();
+      state = "paused";
+      hideOverlays();
+      ui.pause.classList.remove("hidden");
+      updateGameActions();
+    } else if (state === "paused") {
+      resumeGame();
+    }
+  }
+
+  function resumeGame() {
+    if (state !== "paused") return;
+    ui.pause.classList.add("hidden");
+    state = "playing";
+    keys.clear();
+    updateGameActions();
+    lastFrame = performance.now();
+    requestAnimationFrame(loop);
   }
 
   function returnToMainMenu() {
@@ -302,12 +412,15 @@
     resetGame(1);
     hideOverlays();
     ui.start.classList.remove("hidden");
-    document.getElementById("game-actions").classList.add("hidden");
+    updateGameActions();
     draw();
   }
 
   function hideOverlays() {
     ui.start.classList.add("hidden");
+    ui.levelSelect.classList.add("hidden");
+    ui.settings.classList.add("hidden");
+    ui.pause.classList.add("hidden");
     ui.level.classList.add("hidden");
     ui.over.classList.add("hidden");
     ui.victory.classList.add("hidden");
@@ -1312,7 +1425,32 @@
     oscillator.stop(audioContext.currentTime + duration);
   }
 
+  function updateSoundControls() {
+    ui.soundToggle.textContent = audioOn ? "♫" : "♪";
+    ui.soundToggle.style.color = audioOn ? "var(--gold)" : "";
+    ui.soundToggle.setAttribute("aria-label", audioOn ? "Mute sound" : "Enable sound");
+    ui.settingsSoundToggle.textContent = audioOn ? "SOUND ON" : "SOUND OFF";
+    ui.settingsSoundToggle.setAttribute("aria-pressed", String(audioOn));
+  }
+
+  function setSoundEnabled(enabled) {
+    audioOn = enabled;
+    updateSoundControls();
+    if (audioOn) ensureAudio();
+  }
+
   document.getElementById("start-button").addEventListener("click", () => startGame(1));
+  document.getElementById("menu-levels-button").addEventListener("click", showLevelSelect);
+  document.getElementById("menu-settings-button").addEventListener("click", openSettings);
+  document.getElementById("level-select-back").addEventListener("click", returnToMainMenu);
+  document.getElementById("settings-button").addEventListener("click", openSettings);
+  document.getElementById("settings-back").addEventListener("click", closeSettings);
+  ui.settingsSoundToggle.addEventListener("click", () => setSoundEnabled(!audioOn));
+  ui.pauseButton.addEventListener("click", togglePause);
+  document.getElementById("resume-button").addEventListener("click", resumeGame);
+  document.getElementById("pause-menu-button").addEventListener("click", returnToMainMenu);
+  document.getElementById("game-over-menu-button").addEventListener("click", returnToMainMenu);
+  document.getElementById("victory-menu-button").addEventListener("click", returnToMainMenu);
   document.getElementById("restart-button").addEventListener("click", () => startGame(mission.number));
   document.getElementById("main-menu-button").addEventListener("click", returnToMainMenu);
   document.getElementById("quick-restart-button").addEventListener("click", () => startGame(mission.number));
@@ -1320,11 +1458,7 @@
     startGame(mission.number < LEVELS.length ? mission.number + 1 : 1);
   });
   document.getElementById("sound-toggle").addEventListener("click", event => {
-    audioOn = !audioOn;
-    event.currentTarget.textContent = audioOn ? "♫" : "♪";
-    event.currentTarget.style.color = audioOn ? "var(--gold)" : "";
-    event.currentTarget.setAttribute("aria-label", audioOn ? "Mute sound" : "Enable sound");
-    if (audioOn) ensureAudio();
+    setSoundEnabled(!audioOn);
   });
   window.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
