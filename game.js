@@ -220,11 +220,12 @@
       return;
     }
 
-    const spawnInterval = Math.max(.36, 1.38 - elapsed * .008);
+    const darkness = 1 - getPowerOutput() / 100;
+    const spawnInterval = Math.max(.34, 1.38 - elapsed * .0045 - darkness * .55);
     if (spawnClock >= spawnInterval) {
       spawnClock = 0;
       spawnEnemy();
-      if (elapsed > 45 && Math.random() < .23) spawnEnemy();
+      if (enemies.length < 36 && Math.random() < .04 + darkness * .32) spawnEnemy();
     }
 
     if (shotClock >= player.fireRate && enemies.length) {
@@ -245,10 +246,11 @@
       const ex = player.x - enemy.x;
       const ey = player.y - enemy.y;
       const distance = Math.hypot(ex, ey) || 1;
-      moveEntity(enemy, (ex / distance) * enemy.speed * dt, (ey / distance) * enemy.speed * dt, solids);
+      const aggression = 1 + darkness * (enemy.stalker ? .78 : .55);
+      moveEntity(enemy, (ex / distance) * enemy.speed * aggression * dt, (ey / distance) * enemy.speed * aggression * dt, solids);
       enemy.wobble += dt * 5;
       if (distance < enemy.radius + player.radius && player.invulnerable <= 0) {
-        player.health -= enemy.damage;
+        player.health -= enemy.damage * (1 + darkness * .22);
         player.invulnerable = .72;
         damageFlash = .18;
         playTone(145, .12, "sawtooth", .04);
@@ -381,6 +383,7 @@
   }
 
   function spawnEnemy() {
+    if (enemies.length >= 36) return;
     const side = Math.floor(Math.random() * 4);
     const pad = 20;
     let x = Math.random() * width;
@@ -389,17 +392,24 @@
     if (side === 1) x = width - 22 - pad;
     if (side === 2) y = height - 22 - pad;
     if (side === 3) x = 22 + pad;
-    const brute = elapsed > 38 && Math.random() < .17;
+    const darkness = 1 - getPowerOutput() / 100;
+    const stalker = elapsed > 14 && darkness > .12 && Math.random() < darkness * .48;
+    const brute = !stalker && elapsed > 38 && Math.random() < .17;
+    const radius = stalker ? 7 : brute ? 13 : 9;
+    const speed = stalker
+      ? 61 + Math.min(elapsed * .12, 18) + darkness * 38
+      : (brute ? 31 : 43) + Math.min(elapsed * .17, 22) + darkness * 12;
     enemies.push({
       x, y,
-      radius: brute ? 13 : 9,
-      speed: (brute ? 31 : 43) + Math.min(elapsed * .17, 22),
-      health: brute ? 64 : 34,
-      maxHealth: brute ? 64 : 34,
-      damage: brute ? 17 : 11,
+      radius,
+      speed,
+      health: stalker ? 28 : brute ? 64 : 34,
+      maxHealth: stalker ? 28 : brute ? 64 : 34,
+      damage: stalker ? 8 : brute ? 17 : 11,
       wobble: Math.random() * Math.PI * 2,
       dead: false,
-      brute
+      brute,
+      stalker
     });
   }
 
@@ -420,7 +430,8 @@
     enemy.dead = true;
     kills++;
     pickups.push({ x: enemy.x, y: enemy.y, radius: 5, value: 1, collected: false, phase: Math.random() * 6 });
-    burst(enemy.x, enemy.y, enemy.brute ? "#df9c71" : palette.enemy, 10);
+    const color = enemy.stalker ? "#d875bc" : enemy.brute ? "#df9c71" : palette.enemy;
+    burst(enemy.x, enemy.y, color, 10);
   }
 
   function burst(x, y, color, count) {
@@ -853,11 +864,12 @@
   function drawEnemy(enemy) {
     ctx.save();
     ctx.translate(enemy.x, enemy.y + Math.sin(enemy.wobble) * 1.4);
+    if (enemy.stalker) ctx.scale(.82, 1.15);
     ctx.fillStyle = "rgba(0, 0, 0, .28)";
     ctx.beginPath(); ctx.ellipse(1, enemy.radius * .7, enemy.radius * 1.3, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowColor = enemy.brute ? "rgba(223,156,113,.35)" : "rgba(198,111,103,.35)";
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = enemy.brute ? "#744d42" : palette.enemy;
+    ctx.shadowColor = enemy.stalker ? "rgba(223,96,185,.62)" : enemy.brute ? "rgba(223,156,113,.35)" : "rgba(198,111,103,.35)";
+    ctx.shadowBlur = enemy.stalker ? 15 : 10;
+    ctx.fillStyle = enemy.stalker ? "#69365f" : enemy.brute ? "#744d42" : palette.enemy;
     ctx.beginPath();
     ctx.moveTo(-enemy.radius, 2);
     ctx.lineTo(-enemy.radius * .72, -enemy.radius * .8);
@@ -870,10 +882,10 @@
     ctx.closePath();
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#ffb36b";
-    ctx.shadowColor = "#ff734b";
-    ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.arc(-3, -1, 1.4, 0, Math.PI * 2); ctx.arc(3, -1, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = enemy.stalker ? "#ff8be6" : "#ffb36b";
+    ctx.shadowColor = enemy.stalker ? "#f03ac5" : "#ff734b";
+    ctx.shadowBlur = enemy.stalker ? 12 : 8;
+    ctx.beginPath(); ctx.arc(-enemy.radius * .34, -1, 1.4, 0, Math.PI * 2); ctx.arc(enemy.radius * .34, -1, 1.4, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
     if (enemy.health < enemy.maxHealth) {
       ctx.fillStyle = "rgba(0,0,0,.5)";
