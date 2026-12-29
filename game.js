@@ -482,6 +482,9 @@
 
   function endGame() {
     state = "over";
+    player.health = 0;
+    updateHud();
+    ui.repairPrompt.classList.add("hidden");
     ui.finalTime.textContent = formatTime(elapsed);
     ui.finalLevel.textContent = player.level;
     ui.over.classList.remove("hidden");
