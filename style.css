@@ -42,6 +42,11 @@ button { font: inherit; }
 .top-hint, .panel-footer { display: flex; align-items: center; gap: 9px; color: #a0a9b5; font: 10px "DM Mono", monospace; letter-spacing: .13em; }
 .pulse-dot { width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px rgba(154,198,143,.7); }
 .pulse-dot.low-power { background: var(--red); box-shadow: 0 0 9px rgba(220,112,96,.7); }
+.top-actions, .game-nav { display: flex; align-items: center; gap: 7px; }
+.nav-button { display: flex; height: 33px; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: #a8b1bd; cursor: pointer; font: 8px "DM Mono", monospace; letter-spacing: .08em; }
+.nav-button span[aria-hidden="true"] { color: var(--gold); font-size: 15px; line-height: 1; }
+.nav-button:hover { border-color: rgba(240,191,104,.5); color: var(--gold); }
+.nav-button:focus-visible, .icon-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .icon-button { width: 33px; height: 33px; border: 1px solid var(--line); border-radius: 50%; color: #a8b1bd; background: transparent; cursor: pointer; }
 .icon-button:hover { border-color: rgba(240,191,104,.5); color: var(--gold); }
 
@@ -167,6 +172,7 @@ h2 em, h1 em { color: var(--gold); font-family: "Playfair Display", serif; font-
   .game-shell { width: min(100% - 28px, 560px); }
   .topbar { height: 60px; }
   .top-hint { font-size: 8px; }
+  .top-actions, .game-nav { gap: 5px; }
   .game-layout { grid-template-columns: 1fr; gap: 12px; padding-top: 14px; }
   .arena-wrap { height: min(68vh, 620px); min-height: 430px; }
   .side-panel { min-height: 0; padding: 15px; }
@@ -181,6 +187,13 @@ h2 em, h1 em { color: var(--gold); font-family: "Playfair Display", serif; font-
 }
 @media (max-width: 440px) {
   .game-shell { width: calc(100% - 18px); }
+  .topbar { gap: 6px; }
+  .brand { gap: 6px; font-size: 11px; }
+  .top-hint { min-width: 0; justify-content: center; gap: 5px; overflow: hidden; font-size: 7px; letter-spacing: .05em; white-space: nowrap; }
+  .top-actions { flex-shrink: 0; gap: 4px; }
+  .game-nav { flex-shrink: 0; gap: 4px; }
+  .nav-button { width: 32px; justify-content: center; padding: 0; }
+  .nav-label { display: none; }
   .arena-wrap { min-height: 420px; }
   .arena-top { top: 13px; left: 12px; right: 12px; }
   .player-hud { top: 58px; left: 13px; width: 145px; }

@@ -290,9 +290,20 @@
     resetGame(levelNumber);
     state = "playing";
     hideOverlays();
+    document.getElementById("game-actions").classList.remove("hidden");
     lastFrame = performance.now();
     requestAnimationFrame(loop);
     if (audioOn) ensureAudio();
+  }
+
+  function returnToMainMenu() {
+    keys.clear();
+    state = "title";
+    resetGame(1);
+    hideOverlays();
+    ui.start.classList.remove("hidden");
+    document.getElementById("game-actions").classList.add("hidden");
+    draw();
   }
 
   function hideOverlays() {
@@ -1303,6 +1314,8 @@
 
   document.getElementById("start-button").addEventListener("click", () => startGame(1));
   document.getElementById("restart-button").addEventListener("click", () => startGame(mission.number));
+  document.getElementById("main-menu-button").addEventListener("click", returnToMainMenu);
+  document.getElementById("quick-restart-button").addEventListener("click", () => startGame(mission.number));
   document.getElementById("victory-restart-button").addEventListener("click", () => {
     startGame(mission.number < LEVELS.length ? mission.number + 1 : 1);
   });

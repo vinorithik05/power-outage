@@ -15,7 +15,17 @@
         <span>BLACK<b>OUT</b></span>
       </a>
       <div class="top-hint"><span class="pulse-dot"></span><span id="level-label">LEVEL 01 · TUTORIAL</span></div>
-      <button class="icon-button" id="sound-toggle" type="button" aria-label="Toggle sound" title="Toggle sound">♫</button>
+      <div class="top-actions">
+        <div class="game-nav hidden" id="game-actions">
+          <button class="nav-button" id="main-menu-button" type="button" aria-label="Back to main menu" title="Back to main menu">
+            <span aria-hidden="true">←</span><span class="nav-label">MAIN MENU</span>
+          </button>
+          <button class="nav-button" id="quick-restart-button" type="button" aria-label="Restart current level" title="Restart current level">
+            <span class="nav-label">RESTART</span><span aria-hidden="true">↻</span>
+          </button>
+        </div>
+        <button class="icon-button" id="sound-toggle" type="button" aria-label="Toggle sound" title="Toggle sound">♫</button>
+      </div>
     </header>
 
     <section class="game-layout" aria-label="Survival game">
