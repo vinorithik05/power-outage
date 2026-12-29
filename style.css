@@ -125,6 +125,9 @@ h2 em, h1 em { color: var(--gold); font-family: "Playfair Display", serif; font-
 .tip-mark { color: var(--green); }
 .survival-tip b { color: #b8c5b7; font: 8px "DM Mono", monospace; letter-spacing: .1em; }
 .survival-tip p { margin: 5px 0 0; color: #929e9d; font-size: 9px; line-height: 1.5; }
+.tutorial-steps { margin: 8px 0 0; padding-left: 15px; color: #a4afaa; font-size: 9px; line-height: 1.45; }
+.tutorial-steps li + li { margin-top: 5px; }
+.tutorial-steps strong { color: #d3c28f; font: 700 8px "DM Mono", monospace; letter-spacing: .06em; }
 .panel-footer { margin-top: 15px; color: #7e8995; font-size: 8px; letter-spacing: .13em; }
 .page-footer { display: flex; justify-content: space-between; padding: 0 1px 18px; color: #68727f; font: 8px "DM Mono", monospace; letter-spacing: .13em; }
 .page-footer span:last-child { color: var(--gold); }
