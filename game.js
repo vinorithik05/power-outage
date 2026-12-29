@@ -32,7 +32,8 @@
     generatorPips: [
       document.getElementById("generator-pip-1"),
       document.getElementById("generator-pip-2"),
-      document.getElementById("generator-pip-3")
+      document.getElementById("generator-pip-3"),
+      document.getElementById("generator-pip-4")
     ],
     exitStatus: document.getElementById("exit-status"),
     powerStatus: document.getElementById("power-status"),
@@ -120,6 +121,35 @@
         { x: .50, y: .35, driftX: .25, driftY: .025, speed: .62, phase: 0, radius: 34, damage: 12 },
         { x: .50, y: .66, driftX: .25, driftY: .025, speed: .62, phase: Math.PI, radius: 34, damage: 12 }
       ]
+    },
+    {
+      number: 3,
+      label: "HARD CHALLENGE",
+      generatorPositions: [[.18, .23], [.82, .23], [.18, .76], [.82, .76]],
+      darknessDuration: 78,
+      startingPower: 52,
+      minimumPower: 8,
+      repairPower: 17,
+      enemySpeed: 50,
+      enemySpeedRamp: .09,
+      enemySpeedRampCap: 15,
+      darknessSpeedBonus: 18,
+      chaseBoost: .65,
+      damageBoost: .35,
+      spawnInterval: 1.2,
+      minSpawnInterval: .42,
+      darknessSpawnReduction: .58,
+      extraSpawnChance: .09,
+      darknessExtraSpawnChance: .38,
+      maxEnemies: 40,
+      enemyDamage: 13,
+      stalkers: true,
+      stalkerChance: .7,
+      stalkerSpeed: 75,
+      bruteAfter: 26,
+      bruteChance: .22,
+      bruteSpeed: 38,
+      hazards: []
     }
   ];
 
@@ -278,7 +308,9 @@
     ui.tutorialRepair.textContent = `Hold E near each of the ${generators.length} generators until its bar fills.`;
     ui.tutorialAvoid.textContent = mission.number === 1
       ? "Keep clear of slow enemies; contact drains your suit integrity."
-      : "Avoid faster hostiles and moving arc fields; contact drains suit integrity.";
+      : mission.number === 2
+        ? "Avoid faster hostiles and moving arc fields; contact drains suit integrity."
+        : "Stay mobile: relentless, aggressive hostiles close in quickly, especially in the dark.";
     const powerOutput = getPowerOutput();
     ui.powerStatus.textContent = `AUXILIARY LIGHT: ${Math.round(powerOutput)}%`;
     ui.powerIndicator.classList.toggle("low-power", powerOutput < 40);
@@ -613,16 +645,17 @@
     state = "victory";
     ui.victoryTime.textContent = formatTime(elapsed);
     if (mission.number < LEVELS.length) {
+      const nextMission = LEVELS[mission.number];
       ui.victoryEyebrow.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} COMPLETE`;
       ui.victoryHeading.innerHTML = `Next<br><em>level.</em>`;
-      ui.victoryMessage.textContent = "Level 02 brings three generators, faster hostiles, and less light. Level 01 cleared in ";
-      ui.victoryButtonLabel.textContent = "ENTER LEVEL 02";
-      ui.victoryFootnote.textContent = "THE SUBSTATION IS NEXT";
+      ui.victoryMessage.textContent = `Level ${String(nextMission.number).padStart(2, "0")} brings ${nextMission.generatorPositions.length} generators, aggressive hostiles, and limited visibility. Level ${String(mission.number).padStart(2, "0")} cleared in `;
+      ui.victoryButtonLabel.textContent = `ENTER LEVEL ${String(nextMission.number).padStart(2, "0")}`;
+      ui.victoryFootnote.textContent = nextMission.label;
     } else {
-      ui.victoryEyebrow.textContent = "SUBSTATION RESTORED · EXIT REACHED";
+      ui.victoryEyebrow.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} COMPLETE · EXIT REACHED`;
       ui.victoryHeading.innerHTML = `Power<br><em>returned.</em>`;
-      ui.victoryMessage.textContent = "You brought all three generators online in ";
-      ui.victoryButtonLabel.textContent = "REPLAY LEVEL 02";
+      ui.victoryMessage.textContent = `You brought all ${generators.length} generators online in `;
+      ui.victoryButtonLabel.textContent = `REPLAY LEVEL ${String(mission.number).padStart(2, "0")}`;
       ui.victoryFootnote.textContent = "MERIDIAN IS BACK ON THE GRID";
     }
     ui.victory.classList.remove("hidden");

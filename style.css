@@ -106,6 +106,7 @@ h2 em, h1 em { color: var(--gold); font-family: "Playfair Display", serif; font-
 .station-objective > div:first-child b { color: var(--gold); font: 11px "DM Mono", monospace; }
 .generator-pips { display: flex; gap: 5px; margin: 9px 0 7px; }
 .generator-pips i { display: block; flex: 1; height: 4px; border-radius: 4px; background: rgba(228,232,218,.15); }
+.generator-pips i.hidden { display: none; }
 .generator-pips i.online { background: var(--green); box-shadow: 0 0 8px rgba(128,196,164,.45); }
 .station-objective small { color: #b48647; font-size: 7px; }
 .station-objective small.online { color: var(--green); }
