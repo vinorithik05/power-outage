@@ -167,8 +167,11 @@
     let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
     let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
     const magnitude = Math.hypot(dx, dy) || 1;
-    player.x = clamp(player.x + (dx / magnitude) * player.speed * dt, player.radius + 3, width - player.radius - 3);
-    player.y = clamp(player.y + (dy / magnitude) * player.speed * dt, player.radius + 3, height - player.radius - 3);
+    const solids = arenaSolids();
+    const nextX = clamp(player.x + (dx / magnitude) * player.speed * dt, 22 + player.radius, width - 22 - player.radius);
+    if (!circleHitsSolid(nextX, player.y, player.radius, solids)) player.x = nextX;
+    const nextY = clamp(player.y + (dy / magnitude) * player.speed * dt, 22 + player.radius, height - 22 - player.radius);
+    if (!circleHitsSolid(player.x, nextY, player.radius, solids)) player.y = nextY;
 
     const spawnInterval = Math.max(.36, 1.38 - elapsed * .008);
     if (spawnClock >= spawnInterval) {
@@ -195,8 +198,10 @@
       const ex = player.x - enemy.x;
       const ey = player.y - enemy.y;
       const distance = Math.hypot(ex, ey) || 1;
-      enemy.x += (ex / distance) * enemy.speed * dt;
-      enemy.y += (ey / distance) * enemy.speed * dt;
+      const enemyX = enemy.x + (ex / distance) * enemy.speed * dt;
+      if (!circleHitsSolid(enemyX, enemy.y, enemy.radius, solids)) enemy.x = enemyX;
+      const enemyY = enemy.y + (ey / distance) * enemy.speed * dt;
+      if (!circleHitsSolid(enemy.x, enemyY, enemy.radius, solids)) enemy.y = enemyY;
       enemy.wobble += dt * 5;
       if (distance < enemy.radius + player.radius && player.invulnerable <= 0) {
         player.health -= enemy.damage;
@@ -262,10 +267,10 @@
     const pad = 20;
     let x = Math.random() * width;
     let y = Math.random() * height;
-    if (side === 0) y = -pad;
-    if (side === 1) x = width + pad;
-    if (side === 2) y = height + pad;
-    if (side === 3) x = -pad;
+    if (side === 0) y = 22 + pad;
+    if (side === 1) x = width - 22 - pad;
+    if (side === 2) y = height - 22 - pad;
+    if (side === 3) x = 22 + pad;
     const brute = elapsed > 38 && Math.random() < .17;
     enemies.push({
       x, y,
@@ -384,18 +389,6 @@
       ctx.ellipse(x, y, 3 + i % 4, 1 + i % 2, i, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.strokeStyle = "rgba(177, 154, 104, .19)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(12, 12, width - 24, height - 24);
-    ctx.setLineDash([12, 8]);
-    ctx.strokeStyle = "rgba(221, 165, 71, .17)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(20, height * .5);
-    ctx.lineTo(width - 20, height * .5);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
     const ambient = ctx.createRadialGradient(width * .5, height * .5, 25, width * .5, height * .5, Math.max(width, height) * .72);
     ambient.addColorStop(0, "rgba(63, 81, 76, .13)");
     ambient.addColorStop(1, "rgba(2, 5, 7, .77)");
@@ -412,42 +405,146 @@
     }
   }
 
+  function arenaSolids() {
+    const scale = clamp(width / 600, .68, 1.15);
+    return [
+      { x: width * .18, y: height * .23, halfWidth: 42 * scale, halfHeight: 34 * scale },
+      { x: width * .82, y: height * .23, halfWidth: 42 * scale, halfHeight: 34 * scale },
+      { x: width * .50, y: height * .76, halfWidth: 42 * scale, halfHeight: 34 * scale },
+      { x: width * .39, y: height * .48, halfWidth: 31 * scale, halfHeight: 18 * scale },
+      { x: width * .61, y: height * .48, halfWidth: 31 * scale, halfHeight: 18 * scale },
+      { x: width * .30, y: height * .67, halfWidth: 17 * scale, halfHeight: 28 * scale },
+      { x: width * .70, y: height * .67, halfWidth: 17 * scale, halfHeight: 28 * scale }
+    ];
+  }
+
+  function circleHitsSolid(x, y, radius, solids) {
+    return solids.some(solid => {
+      const closestX = clamp(x, solid.x - solid.halfWidth, solid.x + solid.halfWidth);
+      const closestY = clamp(y, solid.y - solid.halfHeight, solid.y + solid.halfHeight);
+      return Math.hypot(x - closestX, y - closestY) < radius;
+    });
+  }
+
   function drawStation() {
     const scale = clamp(width / 600, .68, 1.15);
     const units = [
-      [.15, .26, -0.07],
-      [.82, .22, 0.06],
-      [.17, .76, 0.04],
-      [.83, .77, -0.05]
+      [.18, .23, -0.07],
+      [.82, .23, 0.06],
+      [.50, .76, -0.05]
     ];
     for (const [px, py, angle] of units) {
       drawGenerator(width * px, height * py, scale, angle);
     }
 
     ctx.save();
-    ctx.strokeStyle = "rgba(97, 113, 109, .43)";
-    ctx.lineWidth = 5 * scale;
-    ctx.beginPath();
-    ctx.moveTo(width * .03, height * .07);
-    ctx.lineTo(width * .97, height * .07);
-    ctx.moveTo(width * .03, height * .93);
-    ctx.lineTo(width * .97, height * .93);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(203, 146, 61, .32)";
+    const wall = 19;
+    ctx.fillStyle = "#252c29";
+    ctx.fillRect(0, 0, width, wall);
+    ctx.fillRect(0, height - wall, width, wall);
+    ctx.fillRect(0, wall, wall, height - wall * 2);
+    ctx.fillRect(width - wall, wall, wall, height - wall * 2);
+    ctx.strokeStyle = "rgba(161, 168, 146, .5)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(wall, wall, width - wall * 2, height - wall * 2);
+    ctx.strokeStyle = "rgba(198, 155, 78, .35)";
     ctx.lineWidth = 1;
-    for (let x = 20; x < width; x += 24) {
+    for (let x = 6; x < width; x += 22) {
       ctx.beginPath();
-      ctx.moveTo(x, height * .07 - 2);
-      ctx.lineTo(x + 9, height * .07 + 2);
-      ctx.moveTo(x, height * .93 - 2);
-      ctx.lineTo(x + 9, height * .93 + 2);
+      ctx.moveTo(x, 4);
+      ctx.lineTo(x + 9, wall - 4);
+      ctx.moveTo(x, height - wall + 4);
+      ctx.lineTo(x + 9, height - 4);
+      ctx.stroke();
+    }
+    for (let y = wall + 6; y < height - wall; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(4, y);
+      ctx.lineTo(wall - 4, y + 9);
+      ctx.moveTo(width - wall + 4, y);
+      ctx.lineTo(width - 4, y + 9);
+      ctx.stroke();
+    }
+
+    // Hazard-marked exit threshold in the east wall.
+    const exitY = height * .5;
+    ctx.fillStyle = "#101716";
+    ctx.fillRect(width - wall - 2, exitY - 38, wall + 4, 76);
+    ctx.strokeStyle = "rgba(239, 184, 79, .78)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(width - 28, exitY - 31, 25, 62);
+    ctx.fillStyle = "rgba(239, 184, 79, .16)";
+    ctx.fillRect(width - 25, exitY - 28, 19, 56);
+    ctx.fillStyle = "#efb84f";
+    ctx.font = "bold 8px 'DM Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("EXIT", width - 15, exitY + 3);
+    ctx.fillStyle = "rgba(239, 184, 79, .55)";
+    for (let stripe = -24; stripe < 28; stripe += 12) {
+      ctx.beginPath();
+      ctx.moveTo(width - 27, exitY + stripe);
+      ctx.lineTo(width - 21, exitY + stripe + 6);
       ctx.stroke();
     }
     ctx.restore();
 
-    drawFloorMark(width * .5, height * .12, "GENERATOR HALL");
-    drawFloorMark(width * .5, height * .88, "DANGER · HIGH VOLTAGE");
-    drawFloorMark(width * .5, height * .5, "04");
+    const obstacles = [
+      [width * .39, height * .48, 62 * scale, 36 * scale],
+      [width * .61, height * .48, 62 * scale, 36 * scale],
+      [width * .30, height * .67, 34 * scale, 56 * scale],
+      [width * .70, height * .67, 34 * scale, 56 * scale]
+    ];
+    for (const [x, y, obstacleWidth, obstacleHeight] of obstacles) {
+      drawObstacle(x, y, obstacleWidth, obstacleHeight);
+    }
+
+    drawFloorMark(width * .50, height * .13, "GENERATOR HALL");
+    drawFloorMark(width * .50, height * .92, "MERIDIAN · UNIT 04");
+    drawExitPad(width * .86, height * .50, scale);
+  }
+
+  function drawObstacle(x, y, obstacleWidth, obstacleHeight) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(0, 0, 0, .48)";
+    ctx.fillRect(-obstacleWidth / 2 + 3, -obstacleHeight / 2 + 5, obstacleWidth, obstacleHeight);
+    ctx.fillStyle = "#303735";
+    ctx.fillRect(-obstacleWidth / 2, -obstacleHeight / 2, obstacleWidth, obstacleHeight);
+    ctx.fillStyle = "#424945";
+    ctx.fillRect(-obstacleWidth / 2 + 4, -obstacleHeight / 2 + 4, obstacleWidth - 8, obstacleHeight - 8);
+    ctx.strokeStyle = "rgba(173, 165, 130, .45)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-obstacleWidth / 2 + 4, -obstacleHeight / 2 + 4, obstacleWidth - 8, obstacleHeight - 8);
+    ctx.fillStyle = "rgba(239, 184, 79, .72)";
+    const stripeCount = Math.max(2, Math.floor(obstacleWidth / 18));
+    for (let i = 0; i < stripeCount; i++) {
+      const stripeX = -obstacleWidth / 2 + 7 + i * (obstacleWidth - 14) / stripeCount;
+      ctx.fillRect(stripeX, -obstacleHeight / 2 + 2, 4, 3);
+    }
+    ctx.fillStyle = "#232a27";
+    ctx.fillRect(-obstacleWidth / 2 + 8, -2, obstacleWidth - 16, 5);
+    ctx.restore();
+  }
+
+  function drawExitPad(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(239, 184, 79, .08)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 27 * scale, 42 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(239, 184, 79, .55)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22 * scale, 35 * scale, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#efb84f";
+    ctx.font = `${8 * scale}px 'DM Mono', monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText("EXIT", 0, 3);
+    ctx.restore();
   }
 
   function drawGenerator(x, y, scale, angle) {
