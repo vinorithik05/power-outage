@@ -149,7 +149,12 @@
       bruteAfter: 26,
       bruteChance: .22,
       bruteSpeed: 38,
-      hazards: []
+      hazards: [
+        { x: .50, y: .29, driftX: .07, driftY: 0, speed: .82, phase: 0, radius: 30, damage: 14, electrical: true },
+        { x: .78, y: .50, driftX: 0, driftY: .07, speed: .82, phase: Math.PI / 2, radius: 30, damage: 14, electrical: true },
+        { x: .50, y: .75, driftX: .07, driftY: 0, speed: .82, phase: Math.PI, radius: 30, damage: 14, electrical: true },
+        { x: .22, y: .50, driftX: 0, driftY: .07, speed: .82, phase: Math.PI * 1.5, radius: 30, damage: 14, electrical: true }
+      ]
     }
   ];
 
@@ -310,7 +315,7 @@
       ? "Keep clear of slow enemies; contact drains your suit integrity."
       : mission.number === 2
         ? "Avoid faster hostiles and moving arc fields; contact drains suit integrity."
-        : "Stay mobile: relentless, aggressive hostiles close in quickly, especially in the dark.";
+        : "Avoid four sparking floor zones; electrical contact drains suit integrity while hostiles close in.";
     const powerOutput = getPowerOutput();
     ui.powerStatus.textContent = `AUXILIARY LIGHT: ${Math.round(powerOutput)}%`;
     ui.powerIndicator.classList.toggle("low-power", powerOutput < 40);
@@ -699,14 +704,19 @@
   function drawHazards() {
     for (const hazard of hazards) {
       const pulse = .5 + Math.sin(elapsed * 6 + hazard.phase) * .5;
+      const electrical = hazard.electrical;
       ctx.save();
       ctx.translate(hazard.currentX, hazard.currentY);
-      ctx.fillStyle = `rgba(204, 91, 48, ${.08 + pulse * .07})`;
+      ctx.fillStyle = electrical
+        ? `rgba(35, 177, 217, ${.10 + pulse * .10})`
+        : `rgba(204, 91, 48, ${.08 + pulse * .07})`;
       ctx.beginPath();
       ctx.arc(0, 0, hazard.radius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = `rgba(243, 146, 75, ${.45 + pulse * .38})`;
+      ctx.strokeStyle = electrical
+        ? `rgba(101, 225, 255, ${.58 + pulse * .38})`
+        : `rgba(243, 146, 75, ${.45 + pulse * .38})`;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 5]);
       ctx.lineDashOffset = -elapsed * 14;
@@ -715,23 +725,34 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = `rgba(247, 185, 107, ${.38 + pulse * .4})`;
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 4; i++) {
-        const angle = elapsed * 1.3 + i * Math.PI / 2 + hazard.phase;
-        const inner = hazard.radius * .28;
+      ctx.strokeStyle = electrical
+        ? `rgba(207, 250, 255, ${.66 + pulse * .3})`
+        : `rgba(247, 185, 107, ${.38 + pulse * .4})`;
+      ctx.lineWidth = electrical ? 2 : 1.5;
+      ctx.shadowColor = electrical ? "#59e5ff" : "transparent";
+      ctx.shadowBlur = electrical ? 9 : 0;
+      const sparkCount = electrical ? 7 : 4;
+      for (let i = 0; i < sparkCount; i++) {
+        const angle = elapsed * (electrical ? 2.2 : 1.3) + i * Math.PI * 2 / sparkCount + hazard.phase;
+        const inner = hazard.radius * (electrical ? .12 : .28);
         const outer = hazard.radius * (.72 + pulse * .12);
-        const middle = (inner + outer) * .5;
         ctx.beginPath();
         ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-        ctx.lineTo(Math.cos(angle + .18) * middle, Math.sin(angle + .18) * middle);
-        ctx.lineTo(Math.cos(angle - .12) * outer, Math.sin(angle - .12) * outer);
+        if (electrical) {
+          ctx.lineTo(Math.cos(angle + .16) * outer * .38, Math.sin(angle + .16) * outer * .38);
+          ctx.lineTo(Math.cos(angle - .12) * outer * .68, Math.sin(angle - .12) * outer * .68);
+          ctx.lineTo(Math.cos(angle + .08) * outer, Math.sin(angle + .08) * outer);
+        } else {
+          const middle = (inner + outer) * .5;
+          ctx.lineTo(Math.cos(angle + .18) * middle, Math.sin(angle + .18) * middle);
+          ctx.lineTo(Math.cos(angle - .12) * outer, Math.sin(angle - .12) * outer);
+        }
         ctx.stroke();
       }
 
-      ctx.fillStyle = "#f4b76c";
-      ctx.shadowColor = "#e66f3d";
-      ctx.shadowBlur = 12 + pulse * 8;
+      ctx.fillStyle = electrical ? "#e4fcff" : "#f4b76c";
+      ctx.shadowColor = electrical ? "#55e6ff" : "#e66f3d";
+      ctx.shadowBlur = electrical ? 15 + pulse * 10 : 12 + pulse * 8;
       ctx.beginPath();
       ctx.arc(0, 0, 3 + pulse * 2, 0, Math.PI * 2);
       ctx.fill();
