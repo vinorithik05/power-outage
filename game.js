@@ -31,12 +31,21 @@
     generatorCount: document.getElementById("generator-count"),
     generatorPips: [
       document.getElementById("generator-pip-1"),
-      document.getElementById("generator-pip-2")
+      document.getElementById("generator-pip-2"),
+      document.getElementById("generator-pip-3")
     ],
     exitStatus: document.getElementById("exit-status"),
     powerStatus: document.getElementById("power-status"),
     powerIndicator: document.getElementById("power-indicator"),
-    victoryTime: document.getElementById("victory-time")
+    victoryTime: document.getElementById("victory-time"),
+    levelLabel: document.getElementById("level-label"),
+    tutorialHeading: document.getElementById("tutorial-heading"),
+    tutorialRepair: document.getElementById("tutorial-repair"),
+    tutorialAvoid: document.getElementById("tutorial-avoid"),
+    victoryEyebrow: document.getElementById("victory-eyebrow"),
+    victoryHeading: document.getElementById("victory-heading"),
+    victoryMessage: document.getElementById("victory-message"),
+    victoryButtonLabel: document.getElementById("victory-button-label")
   };
 
   const keys = new Set();
@@ -49,14 +58,66 @@
     xp: "#78d8c0"
   };
 
-  const LEVEL_ONE = {
-    number: 1,
-    generatorPositions: [[.18, .23], [.82, .23]],
-    darknessDuration: 180,
-    enemySpeed: 24,
-    maxEnemies: 18
-  };
+  const LEVELS = [
+    {
+      number: 1,
+      label: "TUTORIAL",
+      generatorPositions: [[.18, .23], [.82, .23]],
+      darknessDuration: 180,
+      startingPower: 100,
+      minimumPower: 28,
+      repairPower: 18,
+      enemySpeed: 24,
+      enemySpeedRamp: .025,
+      enemySpeedRampCap: 5,
+      darknessSpeedBonus: 5,
+      chaseBoost: .18,
+      damageBoost: .12,
+      spawnInterval: 2.1,
+      minSpawnInterval: 1.35,
+      darknessSpawnReduction: .32,
+      extraSpawnChance: .015,
+      darknessExtraSpawnChance: .12,
+      maxEnemies: 18,
+      enemyDamage: 7,
+      stalkers: false,
+      stalkerChance: .48,
+      stalkerSpeed: 60,
+      bruteAfter: 38,
+      bruteChance: .17,
+      bruteSpeed: 31
+    },
+    {
+      number: 2,
+      label: "SUBSTATION",
+      generatorPositions: [[.18, .23], [.82, .23], [.50, .76]],
+      darknessDuration: 95,
+      startingPower: 68,
+      minimumPower: 14,
+      repairPower: 14,
+      enemySpeed: 43,
+      enemySpeedRamp: .07,
+      enemySpeedRampCap: 12,
+      darknessSpeedBonus: 14,
+      chaseBoost: .42,
+      damageBoost: .24,
+      spawnInterval: 1.5,
+      minSpawnInterval: .55,
+      darknessSpawnReduction: .55,
+      extraSpawnChance: .05,
+      darknessExtraSpawnChance: .30,
+      maxEnemies: 32,
+      enemyDamage: 11,
+      stalkers: true,
+      stalkerChance: .52,
+      stalkerSpeed: 64,
+      bruteAfter: 35,
+      bruteChance: .14,
+      bruteSpeed: 32
+    }
+  ];
 
+  let mission = LEVELS[0];
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -112,14 +173,15 @@
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   }
 
-  function resetGame() {
+  function resetGame(levelNumber = 1) {
+    mission = LEVELS[levelNumber - 1] || LEVELS[0];
     elapsed = 0;
     spawnClock = 0;
     shotClock = 0;
     damageFlash = 0;
     kills = 0;
     gathered = 0;
-    generators = LEVEL_ONE.generatorPositions.map(([x, y]) => ({ x, y, repaired: false, progress: 0 }));
+    generators = mission.generatorPositions.map(([x, y]) => ({ x, y, repaired: false, progress: 0 }));
     repairTarget = -1;
     exitUnlocked = false;
     enemies = [];
@@ -150,8 +212,8 @@
     updateHud();
   }
 
-  function startGame() {
-    resetGame();
+  function startGame(levelNumber = 1) {
+    resetGame(levelNumber);
     state = "playing";
     hideOverlays();
     lastFrame = performance.now();
@@ -177,23 +239,33 @@
     ui.enemyCount.textContent = enemies.length;
     ui.lightCount.textContent = gathered;
     ui.killCount.textContent = kills;
-    ui.night.textContent = String(LEVEL_ONE.number).padStart(2, "0");
+    ui.night.textContent = String(mission.number).padStart(2, "0");
     ui.weaponLevel.textContent = player.weaponLevel;
     ui.speedLevel.textContent = player.speedLevel;
     const repairedCount = generators.filter(generator => generator.repaired).length;
     ui.generatorCount.textContent = `${repairedCount} / ${generators.length}`;
-    ui.generatorPips.forEach((pip, index) => pip.classList.toggle("online", generators[index].repaired));
+    ui.generatorPips.forEach((pip, index) => {
+      pip.classList.toggle("online", Boolean(generators[index] && generators[index].repaired));
+      pip.classList.toggle("hidden", index >= generators.length);
+    });
     ui.exitStatus.textContent = exitUnlocked ? "EXIT OPEN" : "EXIT LOCKED";
     ui.exitStatus.classList.toggle("online", exitUnlocked);
+    ui.levelLabel.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} · ${mission.label}`;
+    ui.tutorialHeading.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} · FIELD GUIDE`;
+    ui.tutorialRepair.textContent = `Hold E near each of the ${generators.length} generators until its bar fills.`;
+    ui.tutorialAvoid.textContent = mission.number === 1
+      ? "Keep clear of slow enemies; contact drains your suit integrity."
+      : "Avoid the faster hostiles; contact drains your suit integrity.";
     const powerOutput = getPowerOutput();
     ui.powerStatus.textContent = `AUXILIARY LIGHT: ${Math.round(powerOutput)}%`;
     ui.powerIndicator.classList.toggle("low-power", powerOutput < 40);
   }
 
   function getPowerOutput() {
-    const outage = clamp(elapsed / LEVEL_ONE.darknessDuration, 0, 1);
+    const outage = clamp(elapsed / mission.darknessDuration, 0, 1);
     const repairedCount = generators.filter(generator => generator.repaired).length;
-    return clamp(100 * (1 - outage * .72) + repairedCount * 18, 28, 100);
+    const failingPower = mission.startingPower - (mission.startingPower - mission.minimumPower) * outage;
+    return clamp(failingPower + repairedCount * mission.repairPower, mission.minimumPower, 100);
   }
 
   function loop(now) {
@@ -224,11 +296,14 @@
     }
 
     const darkness = 1 - getPowerOutput() / 100;
-    const spawnInterval = Math.max(1.35, 2.1 - elapsed / (LEVEL_ONE.darknessDuration * 3) - darkness * .32);
+    const spawnInterval = Math.max(
+      mission.minSpawnInterval,
+      mission.spawnInterval - elapsed / (mission.darknessDuration * 3) - darkness * mission.darknessSpawnReduction
+    );
     if (spawnClock >= spawnInterval) {
       spawnClock = 0;
       spawnEnemy();
-      if (enemies.length < LEVEL_ONE.maxEnemies && Math.random() < .015 + darkness * .12) spawnEnemy();
+      if (enemies.length < mission.maxEnemies && Math.random() < mission.extraSpawnChance + darkness * mission.darknessExtraSpawnChance) spawnEnemy();
     }
 
     if (shotClock >= player.fireRate && enemies.length) {
@@ -249,14 +324,14 @@
       const ex = player.x - enemy.x;
       const ey = player.y - enemy.y;
       const distance = Math.hypot(ex, ey) || 1;
-      const aggression = 1 + darkness * .18;
+      const aggression = 1 + darkness * mission.chaseBoost;
       moveEntity(enemy, (ex / distance) * enemy.speed * aggression * dt, (ey / distance) * enemy.speed * aggression * dt, solids);
       enemy.wobble += dt * 5;
       const contactX = player.x - enemy.x;
       const contactY = player.y - enemy.y;
       const contactDistance = Math.hypot(contactX, contactY) || 1;
       if (contactDistance < enemy.radius + player.radius && player.invulnerable <= 0) {
-        player.health -= enemy.damage * (1 + darkness * .12);
+        player.health -= enemy.damage * (1 + darkness * mission.damageBoost);
         player.invulnerable = .72;
         damageFlash = .18;
         playTone(145, .12, "sawtooth", .04);
@@ -390,7 +465,7 @@
   }
 
   function spawnEnemy() {
-    if (enemies.length >= LEVEL_ONE.maxEnemies) return;
+    if (enemies.length >= mission.maxEnemies) return;
     const side = Math.floor(Math.random() * 4);
     const pad = 20;
     let x = Math.random() * width;
@@ -400,19 +475,25 @@
     if (side === 2) y = height - 22 - pad;
     if (side === 3) x = 22 + pad;
     const darkness = 1 - getPowerOutput() / 100;
-    const radius = 9;
-    const speed = LEVEL_ONE.enemySpeed + Math.min(elapsed * .025, 5) + darkness * 5;
+    const stalker = mission.stalkers && darkness > .12 && Math.random() < darkness * mission.stalkerChance;
+    const brute = !stalker && mission.number > 1 && elapsed > mission.bruteAfter && Math.random() < mission.bruteChance;
+    const radius = stalker ? 7 : brute ? 13 : 9;
+    const speed = stalker
+      ? mission.stalkerSpeed + Math.min(elapsed * .1, 16) + darkness * 28
+      : (brute ? mission.bruteSpeed : mission.enemySpeed)
+        + Math.min(elapsed * mission.enemySpeedRamp, mission.enemySpeedRampCap)
+        + darkness * mission.darknessSpeedBonus;
     enemies.push({
       x, y,
       radius,
       speed,
-      health: 34,
-      maxHealth: 34,
-      damage: 7,
+      health: stalker ? 28 : brute ? 64 : 34,
+      maxHealth: stalker ? 28 : brute ? 64 : 34,
+      damage: stalker ? 8 : brute ? 18 : mission.enemyDamage,
       wobble: Math.random() * Math.PI * 2,
       dead: false,
-      brute: false,
-      stalker: false
+      brute,
+      stalker
     });
   }
 
@@ -492,6 +573,17 @@
   function winGame() {
     state = "victory";
     ui.victoryTime.textContent = formatTime(elapsed);
+    if (mission.number < LEVELS.length) {
+      ui.victoryEyebrow.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} COMPLETE`;
+      ui.victoryHeading.innerHTML = `Next<br><em>level.</em>`;
+      ui.victoryMessage.textContent = "Level 02 brings three generators, faster hostiles, and less light. Continue in ";
+      ui.victoryButtonLabel.textContent = "ENTER LEVEL 02";
+    } else {
+      ui.victoryEyebrow.textContent = "SUBSTATION RESTORED · EXIT REACHED";
+      ui.victoryHeading.innerHTML = `Power<br><em>returned.</em>`;
+      ui.victoryMessage.textContent = "You brought all three generators online in ";
+      ui.victoryButtonLabel.textContent = "REPLAY LEVEL 02";
+    }
     ui.victory.classList.remove("hidden");
   }
 
@@ -606,7 +698,7 @@
 
   function drawStation() {
     const scale = clamp(width / 600, .68, 1.15);
-    const angles = [-0.07, 0.06];
+    const angles = [-0.07, 0.06, -0.05];
     generatorSites().forEach((generator, index) => {
       drawGenerator(generator.x, generator.y, scale, angles[index], generator, index);
     });
@@ -954,9 +1046,11 @@
     oscillator.stop(audioContext.currentTime + duration);
   }
 
-  document.getElementById("start-button").addEventListener("click", startGame);
-  document.getElementById("restart-button").addEventListener("click", startGame);
-  document.getElementById("victory-restart-button").addEventListener("click", startGame);
+  document.getElementById("start-button").addEventListener("click", () => startGame(1));
+  document.getElementById("restart-button").addEventListener("click", () => startGame(mission.number));
+  document.getElementById("victory-restart-button").addEventListener("click", () => {
+    startGame(Math.min(mission.number + 1, LEVELS.length));
+  });
   document.getElementById("sound-toggle").addEventListener("click", event => {
     audioOn = !audioOn;
     event.currentTarget.textContent = audioOn ? "♫" : "♪";
