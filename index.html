@@ -33,11 +33,23 @@
             <span class="health-value" id="health-value">100 / 100</span>
           </div>
           <div class="bar health-bar"><span id="health-fill"></span></div>
+          <div class="score-row" title="100 points per hostile, 25 per cell, 250 per generator">
+            <span class="hud-label">SCORE</span>
+            <b id="score-value">000000</b>
+          </div>
           <div class="xp-row">
             <span class="hud-label">SALVAGED CELLS</span>
             <span class="level-value">LV <b id="level-value">1</b></span>
           </div>
           <div class="bar xp-bar"><span id="xp-fill"></span></div>
+          <div class="hud-repair">
+            <div class="hud-repair-heading">
+              <span class="hud-label">GENERATOR REPAIR</span>
+              <b id="generator-hud-percent">--</b>
+            </div>
+            <div class="hud-repair-bar"><span id="generator-hud-progress"></span></div>
+            <div class="hud-repair-target" id="generator-hud-target">APPROACH A GENERATOR</div>
+          </div>
         </div>
         <div class="controls-hint">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE / ARROWS</span>

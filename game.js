@@ -17,7 +17,11 @@
     healthFill: document.getElementById("health-fill"),
     healthValue: document.getElementById("health-value"),
     xpFill: document.getElementById("xp-fill"),
+    scoreValue: document.getElementById("score-value"),
     levelValue: document.getElementById("level-value"),
+    generatorHudProgress: document.getElementById("generator-hud-progress"),
+    generatorHudPercent: document.getElementById("generator-hud-percent"),
+    generatorHudTarget: document.getElementById("generator-hud-target"),
     timer: document.getElementById("timer"),
     sideTime: document.getElementById("side-time"),
     enemyCount: document.getElementById("enemy-count"),
@@ -179,6 +183,7 @@
   let particles = [];
   let kills = 0;
   let gathered = 0;
+  let score = 0;
   let audioOn = false;
   let audioContext;
 
@@ -231,6 +236,7 @@
     damageFlash = 0;
     kills = 0;
     gathered = 0;
+    score = 0;
     generators = mission.generatorPositions.map(([x, y]) => ({ x, y, repaired: false, progress: 0 }));
     const arenaScale = clamp(width / 600, .68, 1.15);
     hazards = mission.hazards.map(hazard => ({
@@ -291,6 +297,7 @@
     ui.healthFill.style.width = `${(player.health / player.maxHealth) * 100}%`;
     ui.healthValue.textContent = `${Math.ceil(player.health)} / ${player.maxHealth}`;
     ui.xpFill.style.width = `${(player.xp / player.nextXp) * 100}%`;
+    ui.scoreValue.textContent = String(score).padStart(6, "0");
     ui.levelValue.textContent = player.level;
     ui.timer.textContent = formatTime(elapsed);
     ui.sideTime.textContent = formatTime(elapsed);
@@ -302,6 +309,24 @@
     ui.speedLevel.textContent = player.speedLevel;
     const repairedCount = generators.filter(generator => generator.repaired).length;
     ui.generatorCount.textContent = `${repairedCount} / ${generators.length}`;
+    let hudRepairIndex = repairTarget;
+    if (hudRepairIndex < 0) {
+      hudRepairIndex = generators.findIndex(generator => !generator.repaired && generator.progress > 0);
+    }
+    if (hudRepairIndex >= 0) {
+      const progress = generators[hudRepairIndex].progress;
+      ui.generatorHudTarget.textContent = `GENERATOR ${hudRepairIndex + 1}`;
+      ui.generatorHudPercent.textContent = `${Math.floor(progress * 100)}%`;
+      ui.generatorHudProgress.style.width = `${progress * 100}%`;
+    } else if (exitUnlocked) {
+      ui.generatorHudTarget.textContent = "ALL GENERATORS ONLINE";
+      ui.generatorHudPercent.textContent = "100%";
+      ui.generatorHudProgress.style.width = "100%";
+    } else {
+      ui.generatorHudTarget.textContent = "APPROACH A GENERATOR";
+      ui.generatorHudPercent.textContent = "--";
+      ui.generatorHudProgress.style.width = "0";
+    }
     ui.generatorPips.forEach((pip, index) => {
       pip.classList.toggle("online", Boolean(generators[index] && generators[index].repaired));
       pip.classList.toggle("hidden", index >= generators.length);
@@ -447,6 +472,7 @@
       if (dist < player.radius + pickup.radius + 4) {
         pickup.collected = true;
         gathered++;
+        score += 25;
         player.xp += pickup.value;
         burst(pickup.x, pickup.y, palette.xp, 7);
         playTone(790, .08, "sine", .035);
@@ -509,6 +535,7 @@
       ui.repairPercent.textContent = `${Math.floor(generator.progress * 100)}%`;
       if (generator.progress >= 1) {
         generator.repaired = true;
+        score += 250;
         repairTarget = -1;
         playTone(440, .22, "sine", .06);
         window.setTimeout(() => playTone(660, .35, "sine", .05), 130);
@@ -589,6 +616,7 @@
   function defeatEnemy(enemy) {
     enemy.dead = true;
     kills++;
+    score += 100;
     pickups.push({ x: enemy.x, y: enemy.y, radius: 5, value: 1, collected: false, phase: Math.random() * 6 });
     const color = enemy.stalker ? "#d875bc" : enemy.brute ? "#df9c71" : palette.enemy;
     burst(enemy.x, enemy.y, color, 10);
