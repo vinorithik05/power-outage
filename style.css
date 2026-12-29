@@ -73,8 +73,10 @@ kbd { display: inline-grid; place-items: center; width: 15px; height: 15px; bord
 .interaction-prompt { position: absolute; z-index: 2; bottom: 56px; left: 50%; display: flex; align-items: center; gap: 10px; min-width: 220px; padding: 9px 12px; transform: translateX(-50%); border: 1px solid rgba(239,184,79,.42); border-radius: 5px; background: rgba(15,21,21,.92); box-shadow: 0 4px 20px rgba(0,0,0,.35); }
 .repair-key { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid rgba(239,184,79,.55); border-radius: 4px; background: rgba(239,184,79,.12); color: var(--gold); font: 11px "DM Mono", monospace; }
 .repair-copy { flex: 1; }
-.repair-copy b { display: block; margin-bottom: 6px; color: #e6dfc9; font: 8px "DM Mono", monospace; letter-spacing: .1em; }
-.repair-progress { height: 3px; overflow: hidden; border-radius: 3px; background: rgba(235,238,226,.14); }
+.repair-progress-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.repair-progress-label b, .repair-progress-label span { color: #e6dfc9; font: 8px "DM Mono", monospace; letter-spacing: .1em; }
+.repair-progress-label span { color: var(--gold); }
+.repair-progress { height: 5px; overflow: hidden; border: 1px solid rgba(235,238,226,.11); border-radius: 4px; background: rgba(235,238,226,.14); }
 .repair-progress span { display: block; width: 0; height: 100%; background: var(--gold); transition: width .1s linear; }
 .interaction-prompt.exit-prompt { border-color: rgba(128,196,164,.5); }
 .exit-prompt .repair-key { border-color: rgba(128,196,164,.5); color: var(--green); background: rgba(128,196,164,.12); }

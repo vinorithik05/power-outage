@@ -13,6 +13,7 @@
     repairKey: document.querySelector(".repair-key"),
     repairTitle: document.getElementById("repair-title"),
     repairProgress: document.getElementById("repair-progress"),
+    repairPercent: document.getElementById("repair-percent"),
     healthFill: document.getElementById("health-fill"),
     healthValue: document.getElementById("health-value"),
     xpFill: document.getElementById("xp-fill"),
@@ -139,6 +140,8 @@
     };
     ui.repairPrompt.classList.add("hidden");
     ui.repairPrompt.classList.remove("exit-prompt");
+    ui.repairProgress.style.width = "0";
+    ui.repairPercent.textContent = "0%";
     updateHud();
   }
 
@@ -332,6 +335,7 @@
       if (keys.has("e")) generator.progress = Math.min(1, generator.progress + dt / 3);
       else generator.progress = Math.max(0, generator.progress - dt * .35);
       ui.repairProgress.style.width = `${generator.progress * 100}%`;
+      ui.repairPercent.textContent = `${Math.floor(generator.progress * 100)}%`;
       if (generator.progress >= 1) {
         generator.repaired = true;
         repairTarget = -1;
@@ -350,6 +354,7 @@
       ui.repairKey.textContent = "↗";
       ui.repairTitle.textContent = "EXIT OPEN · STEP INSIDE";
       ui.repairProgress.style.width = "100%";
+      ui.repairPercent.textContent = "READY";
     } else {
       ui.repairPrompt.classList.add("hidden");
       ui.repairPrompt.classList.remove("exit-prompt");
@@ -756,6 +761,17 @@
     ctx.fillStyle = generator.repaired ? "#86d9b6" : "rgba(221, 165, 116, .8)";
     ctx.font = "5px 'DM Mono', monospace";
     ctx.fillText(generator.repaired ? "ONLINE" : "OFFLINE", 0, -39);
+    if (!generator.repaired && repairTarget === index) {
+      ctx.fillStyle = "rgba(6, 10, 10, .82)";
+      ctx.fillRect(-35, 38, 70, 11);
+      ctx.fillStyle = "#d9c99f";
+      ctx.font = "6px 'DM Mono', monospace";
+      ctx.fillText(`REPAIR ${Math.floor(generator.progress * 100)}%`, 0, 45);
+      ctx.fillStyle = "rgba(239, 184, 79, .25)";
+      ctx.fillRect(-31, 48, 62, 2);
+      ctx.fillStyle = "#efb84f";
+      ctx.fillRect(-31, 48, 62 * generator.progress, 2);
+    }
 
     ctx.restore();
   }
