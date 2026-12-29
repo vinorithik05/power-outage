@@ -42,16 +42,25 @@
         <div class="controls-hint">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE / ARROWS</span>
           <i></i>
+          <span><kbd>E</kbd> REPAIR</span>
+          <i></i>
           <span>AUTO FIRE</span>
+        </div>
+        <div class="interaction-prompt hidden" id="repair-prompt" role="status" aria-live="polite">
+          <span class="repair-key">E</span>
+          <div class="repair-copy">
+            <b id="repair-title">HOLD TO REPAIR</b>
+            <div class="repair-progress"><span id="repair-progress"></span></div>
+          </div>
         </div>
 
         <div class="overlay" id="start-screen">
           <div class="overlay-card">
             <div class="eyebrow"><span></span> BLACKOUT AT MERIDIAN STATION</div>
             <h1>Keep the<br><em>current.</em></h1>
-            <p>The grid is dead. The things in the dark aren't. Scavenge cells and survive the shift.</p>
+            <p>Repair all three generators, then reach the exit. Keep the things in the dark off your back.</p>
             <button class="primary-button" id="start-button" type="button">ENTER THE PLANT <span>→</span></button>
-            <div class="start-footnote">WASD TO MOVE <span>·</span> YOUR SIDEARM FIRES AUTOMATICALLY</div>
+            <div class="start-footnote">WASD / ARROWS TO MOVE <span>·</span> HOLD E TO REPAIR</div>
           </div>
         </div>
 
@@ -72,6 +81,16 @@
             <button class="primary-button" id="restart-button" type="button">CLOCK BACK IN <span>↻</span></button>
             <div class="start-footnote">MERIDIAN NEEDS ITS POWER BACK</div>
           </div>
+
+          <div class="overlay hidden" id="victory-screen">
+            <div class="overlay-card game-over-card">
+              <div class="eyebrow"><span></span> GRID RESTORED · EXIT REACHED</div>
+              <h1>Power<br><em>returned.</em></h1>
+              <p>You brought all three generators online in <b id="victory-time">00:00</b>.</p>
+              <button class="primary-button" id="victory-restart-button" type="button">RUN ANOTHER SHIFT <span>↻</span></button>
+              <div class="start-footnote">MERIDIAN IS BACK ON THE GRID</div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -87,6 +106,13 @@
           <div class="stat-item">
             <div class="stat-icon">◷</div>
             <div class="stat-copy"><span>SHIFT TIME</span><b id="side-time">00:00</b></div>
+          </div>
+          <div class="station-objective">
+            <div><span>GENERATOR STATUS</span><b id="generator-count">0 / 3</b></div>
+            <div class="generator-pips" aria-hidden="true">
+              <i id="generator-pip-1"></i><i id="generator-pip-2"></i><i id="generator-pip-3"></i>
+            </div>
+            <small id="exit-status">EXIT LOCKED</small>
           </div>
           <div class="stat-item">
             <div class="stat-icon gold-icon">✦</div>
@@ -114,7 +140,7 @@
           <div class="tip-mark">✦</div>
           <div><b>TECHNICIAN'S NOTE</b><p>Stay clear of the turbine pits. Something is moving between the machines.</p></div>
         </div>
-        <div class="panel-footer"><span class="pulse-dot"></span> AUXILIARY POWER: 0%</div>
+        <div class="panel-footer"><span class="pulse-dot"></span> REPAIR ALL 3 · REACH EXIT</div>
       </aside>
     </section>
     <footer class="page-footer"><span>MERIDIAN · UNIT 04</span><span>EMERGENCY POWER STATION</span><span>✦</span></footer>

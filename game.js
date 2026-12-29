@@ -7,7 +7,12 @@
     start: document.getElementById("start-screen"),
     level: document.getElementById("level-screen"),
     over: document.getElementById("game-over-screen"),
+    victory: document.getElementById("victory-screen"),
     upgrades: document.getElementById("upgrade-options"),
+    repairPrompt: document.getElementById("repair-prompt"),
+    repairKey: document.querySelector(".repair-key"),
+    repairTitle: document.getElementById("repair-title"),
+    repairProgress: document.getElementById("repair-progress"),
     healthFill: document.getElementById("health-fill"),
     healthValue: document.getElementById("health-value"),
     xpFill: document.getElementById("xp-fill"),
@@ -21,7 +26,15 @@
     weaponLevel: document.getElementById("weapon-level"),
     speedLevel: document.getElementById("speed-level"),
     finalTime: document.getElementById("final-time"),
-    finalLevel: document.getElementById("final-level")
+    finalLevel: document.getElementById("final-level"),
+    generatorCount: document.getElementById("generator-count"),
+    generatorPips: [
+      document.getElementById("generator-pip-1"),
+      document.getElementById("generator-pip-2"),
+      document.getElementById("generator-pip-3")
+    ],
+    exitStatus: document.getElementById("exit-status"),
+    victoryTime: document.getElementById("victory-time")
   };
 
   const keys = new Set();
@@ -44,6 +57,9 @@
   let shotClock = 0;
   let damageFlash = 0;
   let player;
+  let generators = [];
+  let repairTarget = -1;
+  let exitUnlocked = false;
   let enemies = [];
   let projectiles = [];
   let pickups = [];
@@ -93,6 +109,13 @@
     damageFlash = 0;
     kills = 0;
     gathered = 0;
+    generators = [
+      { x: .18, y: .23, repaired: false, progress: 0 },
+      { x: .82, y: .23, repaired: false, progress: 0 },
+      { x: .50, y: .76, repaired: false, progress: 0 }
+    ];
+    repairTarget = -1;
+    exitUnlocked = false;
     enemies = [];
     projectiles = [];
     pickups = [];
@@ -114,6 +137,8 @@
       magnet: 78,
       invulnerable: 0
     };
+    ui.repairPrompt.classList.add("hidden");
+    ui.repairPrompt.classList.remove("exit-prompt");
     updateHud();
   }
 
@@ -130,6 +155,7 @@
     ui.start.classList.add("hidden");
     ui.level.classList.add("hidden");
     ui.over.classList.add("hidden");
+    ui.victory.classList.add("hidden");
   }
 
   function updateHud() {
@@ -146,6 +172,11 @@
     ui.night.textContent = String(Math.floor(elapsed / 60) + 1).padStart(2, "0");
     ui.weaponLevel.textContent = player.weaponLevel;
     ui.speedLevel.textContent = player.speedLevel;
+    const repairedCount = generators.filter(generator => generator.repaired).length;
+    ui.generatorCount.textContent = `${repairedCount} / ${generators.length}`;
+    ui.generatorPips.forEach((pip, index) => pip.classList.toggle("online", generators[index].repaired));
+    ui.exitStatus.textContent = exitUnlocked ? "EXIT OPEN" : "EXIT LOCKED";
+    ui.exitStatus.classList.toggle("online", exitUnlocked);
   }
 
   function loop(now) {
@@ -169,6 +200,11 @@
     const magnitude = Math.hypot(dx, dy) || 1;
     const solids = arenaSolids();
     moveEntity(player, (dx / magnitude) * player.speed * dt, (dy / magnitude) * player.speed * dt, solids);
+    updateGeneratorRepairs(dt);
+    if (exitUnlocked && isAtExit()) {
+      winGame();
+      return;
+    }
 
     const spawnInterval = Math.max(.36, 1.38 - elapsed * .008);
     if (spawnClock >= spawnInterval) {
@@ -254,6 +290,78 @@
     }
     particles = particles.filter(particle => particle.life > 0);
     updateHud();
+  }
+
+  function generatorSites() {
+    return generators.map(generator => ({
+      ...generator,
+      x: width * generator.x,
+      y: height * generator.y
+    }));
+  }
+
+  function updateGeneratorRepairs(dt) {
+    let nearestIndex = -1;
+    let nearestDistance = Infinity;
+    const sites = generatorSites();
+
+    if (!exitUnlocked) {
+      sites.forEach((site, index) => {
+        if (site.repaired) return;
+        const distance = Math.hypot(player.x - site.x, player.y - site.y);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = index;
+        }
+      });
+    }
+
+    repairTarget = nearestDistance <= 82 ? nearestIndex : -1;
+    generators.forEach((generator, index) => {
+      if (generator.repaired) return;
+      if (index !== repairTarget) generator.progress = Math.max(0, generator.progress - dt * .35);
+    });
+
+    if (repairTarget >= 0) {
+      const generator = generators[repairTarget];
+      ui.repairPrompt.classList.remove("hidden", "exit-prompt");
+      ui.repairKey.textContent = "E";
+      ui.repairTitle.textContent = keys.has("e")
+        ? `REPAIRING GENERATOR ${repairTarget + 1}`
+        : `HOLD E · GENERATOR ${repairTarget + 1}`;
+      if (keys.has("e")) generator.progress = Math.min(1, generator.progress + dt / 3);
+      else generator.progress = Math.max(0, generator.progress - dt * .35);
+      ui.repairProgress.style.width = `${generator.progress * 100}%`;
+      if (generator.progress >= 1) {
+        generator.repaired = true;
+        repairTarget = -1;
+        playTone(440, .22, "sine", .06);
+        window.setTimeout(() => playTone(660, .35, "sine", .05), 130);
+        exitUnlocked = generators.every(item => item.repaired);
+      }
+      return;
+    }
+
+    const exitX = width * .86;
+    const exitY = height * .50;
+    if (exitUnlocked && Math.hypot(player.x - exitX, player.y - exitY) < 82) {
+      ui.repairPrompt.classList.remove("hidden");
+      ui.repairPrompt.classList.add("exit-prompt");
+      ui.repairKey.textContent = "↗";
+      ui.repairTitle.textContent = "EXIT OPEN · STEP INSIDE";
+      ui.repairProgress.style.width = "100%";
+    } else {
+      ui.repairPrompt.classList.add("hidden");
+      ui.repairPrompt.classList.remove("exit-prompt");
+      ui.repairProgress.style.width = "0";
+    }
+  }
+
+  function isAtExit() {
+    const scale = clamp(width / 600, .68, 1.15);
+    const dx = (player.x - width * .86) / (22 * scale);
+    const dy = (player.y - height * .50) / (35 * scale);
+    return dx * dx + dy * dy <= 1;
   }
 
   function spawnEnemy() {
@@ -348,6 +456,12 @@
     ui.over.classList.remove("hidden");
   }
 
+  function winGame() {
+    state = "victory";
+    ui.victoryTime.textContent = formatTime(elapsed);
+    ui.victory.classList.remove("hidden");
+  }
+
   function draw() {
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = palette.grass;
@@ -401,15 +515,18 @@
 
   function arenaSolids() {
     const scale = clamp(width / 600, .68, 1.15);
-    return [
-      { x: width * .18, y: height * .23, halfWidth: 42 * scale, halfHeight: 34 * scale },
-      { x: width * .82, y: height * .23, halfWidth: 42 * scale, halfHeight: 34 * scale },
-      { x: width * .50, y: height * .76, halfWidth: 42 * scale, halfHeight: 34 * scale },
+    const generatorSolids = generatorSites().map(generator => ({
+      x: generator.x,
+      y: generator.y,
+      halfWidth: 42 * scale,
+      halfHeight: 34 * scale
+    }));
+    return generatorSolids.concat([
       { x: width * .39, y: height * .48, halfWidth: 31 * scale, halfHeight: 18 * scale },
       { x: width * .61, y: height * .48, halfWidth: 31 * scale, halfHeight: 18 * scale },
       { x: width * .30, y: height * .67, halfWidth: 17 * scale, halfHeight: 28 * scale },
       { x: width * .70, y: height * .67, halfWidth: 17 * scale, halfHeight: 28 * scale }
-    ];
+    ]);
   }
 
   function circleHitsSolid(x, y, radius, solids) {
@@ -439,14 +556,10 @@
 
   function drawStation() {
     const scale = clamp(width / 600, .68, 1.15);
-    const units = [
-      [.18, .23, -0.07],
-      [.82, .23, 0.06],
-      [.50, .76, -0.05]
-    ];
-    for (const [px, py, angle] of units) {
-      drawGenerator(width * px, height * py, scale, angle);
-    }
+    const angles = [-0.07, 0.06, -0.05];
+    generatorSites().forEach((generator, index) => {
+      drawGenerator(generator.x, generator.y, scale, angles[index], generator, index);
+    });
 
     ctx.save();
     const wall = 19;
@@ -481,16 +594,16 @@
     const exitY = height * .5;
     ctx.fillStyle = "#101716";
     ctx.fillRect(width - wall - 2, exitY - 38, wall + 4, 76);
-    ctx.strokeStyle = "rgba(239, 184, 79, .78)";
+    ctx.strokeStyle = exitUnlocked ? "rgba(128, 196, 164, .9)" : "rgba(239, 184, 79, .78)";
     ctx.lineWidth = 2;
     ctx.strokeRect(width - 28, exitY - 31, 25, 62);
-    ctx.fillStyle = "rgba(239, 184, 79, .16)";
+    ctx.fillStyle = exitUnlocked ? "rgba(128, 196, 164, .22)" : "rgba(239, 184, 79, .16)";
     ctx.fillRect(width - 25, exitY - 28, 19, 56);
-    ctx.fillStyle = "#efb84f";
+    ctx.fillStyle = exitUnlocked ? "#80c4a4" : "#efb84f";
     ctx.font = "bold 8px 'DM Mono', monospace";
     ctx.textAlign = "center";
     ctx.fillText("EXIT", width - 15, exitY + 3);
-    ctx.fillStyle = "rgba(239, 184, 79, .55)";
+    ctx.fillStyle = exitUnlocked ? "rgba(128, 196, 164, .8)" : "rgba(239, 184, 79, .55)";
     for (let stripe = -24; stripe < 28; stripe += 12) {
       ctx.beginPath();
       ctx.moveTo(width - 27, exitY + stripe);
@@ -511,7 +624,7 @@
 
     drawFloorMark(width * .50, height * .13, "GENERATOR HALL");
     drawFloorMark(width * .50, height * .92, "MERIDIAN · UNIT 04");
-    drawExitPad(width * .86, height * .50, scale);
+    drawExitPad(width * .86, height * .50, scale, exitUnlocked);
   }
 
   function drawObstacle(x, y, obstacleWidth, obstacleHeight) {
@@ -537,35 +650,36 @@
     ctx.restore();
   }
 
-  function drawExitPad(x, y, scale) {
+  function drawExitPad(x, y, scale, unlocked) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = "rgba(239, 184, 79, .08)";
+    const color = unlocked ? "rgba(128, 196, 164, .65)" : "rgba(239, 184, 79, .55)";
+    ctx.fillStyle = unlocked ? "rgba(128, 196, 164, .11)" : "rgba(239, 184, 79, .08)";
     ctx.beginPath();
     ctx.ellipse(0, 0, 27 * scale, 42 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(239, 184, 79, .55)";
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.ellipse(0, 0, 22 * scale, 35 * scale, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "#efb84f";
+    ctx.fillStyle = unlocked ? "#80c4a4" : "#efb84f";
     ctx.font = `${8 * scale}px 'DM Mono', monospace`;
     ctx.textAlign = "center";
-    ctx.fillText("EXIT", 0, 3);
+    ctx.fillText(unlocked ? "OPEN" : "LOCKED", 0, 3);
     ctx.restore();
   }
 
-  function drawGenerator(x, y, scale, angle) {
+  function drawGenerator(x, y, scale, angle, generator, index) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(scale, scale);
 
     const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 76);
-    glow.addColorStop(0, "rgba(212, 145, 59, .10)");
+    glow.addColorStop(0, generator.repaired ? "rgba(83, 211, 165, .20)" : "rgba(212, 94, 59, .11)");
     glow.addColorStop(1, "rgba(212, 145, 59, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(-78, -70, 156, 140);
@@ -591,20 +705,21 @@
     ctx.beginPath();
     ctx.arc(17, -2, 13, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = "rgba(185, 176, 134, .62)";
+    ctx.strokeStyle = generator.repaired ? "rgba(128, 220, 180, .82)" : "rgba(185, 176, 134, .62)";
     ctx.lineWidth = 2;
+    const fanRotation = generator.repaired ? elapsed * 4 : 0;
     for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4;
+      const a = i * Math.PI / 4 + fanRotation;
       ctx.beginPath();
       ctx.moveTo(17 + Math.cos(a) * 4, -2 + Math.sin(a) * 4);
       ctx.lineTo(17 + Math.cos(a) * 11, -2 + Math.sin(a) * 11);
       ctx.stroke();
     }
-    ctx.fillStyle = "#b17b35";
+    ctx.fillStyle = generator.repaired ? "#80c4a4" : "#b17b35";
     ctx.fillRect(-29, -15, 5, 8);
-    ctx.fillStyle = "#56605b";
+    ctx.fillStyle = generator.repaired ? "#80c4a4" : "#56605b";
     ctx.fillRect(-19, -15, 5, 8);
-    ctx.fillStyle = "#b94f39";
+    ctx.fillStyle = generator.repaired ? "#80c4a4" : "#b94f39";
     ctx.fillRect(-9, -15, 5, 8);
 
     ctx.fillStyle = "#454c47";
@@ -627,10 +742,20 @@
     ctx.strokeStyle = "rgba(192, 139, 62, .58)";
     ctx.lineWidth = 1;
     ctx.strokeRect(-8, -14, 14, 26);
-    ctx.fillStyle = "rgba(227, 181, 93, .66)";
+    ctx.fillStyle = generator.repaired ? "rgba(147, 227, 190, .9)" : "rgba(227, 181, 93, .66)";
     ctx.font = "5px 'DM Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText("04-KW", -1, 1);
+    ctx.fillText(`GEN-0${index + 1}`, -1, 1);
+    ctx.fillStyle = generator.repaired ? "#80c4a4" : "#d27952";
+    ctx.shadowColor = generator.repaired ? "#80c4a4" : "#d27952";
+    ctx.shadowBlur = generator.repaired ? 8 : 4;
+    ctx.beginPath();
+    ctx.arc(0, -31, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = generator.repaired ? "#86d9b6" : "rgba(221, 165, 116, .8)";
+    ctx.font = "5px 'DM Mono', monospace";
+    ctx.fillText(generator.repaired ? "ONLINE" : "OFFLINE", 0, -39);
 
     ctx.restore();
   }
@@ -769,6 +894,7 @@
 
   document.getElementById("start-button").addEventListener("click", startGame);
   document.getElementById("restart-button").addEventListener("click", startGame);
+  document.getElementById("victory-restart-button").addEventListener("click", startGame);
   document.getElementById("sound-toggle").addEventListener("click", event => {
     audioOn = !audioOn;
     event.currentTarget.textContent = audioOn ? "♫" : "♪";
