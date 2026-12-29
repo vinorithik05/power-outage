@@ -41,6 +41,7 @@ button { font: inherit; }
 .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(240,191,104,.4); border-radius: 50%; color: var(--gold); font-size: 16px; }
 .top-hint, .panel-footer { display: flex; align-items: center; gap: 9px; color: #a0a9b5; font: 10px "DM Mono", monospace; letter-spacing: .13em; }
 .pulse-dot { width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px rgba(154,198,143,.7); }
+.pulse-dot.low-power { background: var(--red); box-shadow: 0 0 9px rgba(220,112,96,.7); }
 .icon-button { width: 33px; height: 33px; border: 1px solid var(--line); border-radius: 50%; color: #a8b1bd; background: transparent; cursor: pointer; }
 .icon-button:hover { border-color: rgba(240,191,104,.5); color: var(--gold); }
 

@@ -35,6 +35,8 @@
       document.getElementById("generator-pip-3")
     ],
     exitStatus: document.getElementById("exit-status"),
+    powerStatus: document.getElementById("power-status"),
+    powerIndicator: document.getElementById("power-indicator"),
     victoryTime: document.getElementById("victory-time")
   };
 
@@ -180,6 +182,15 @@
     ui.generatorPips.forEach((pip, index) => pip.classList.toggle("online", generators[index].repaired));
     ui.exitStatus.textContent = exitUnlocked ? "EXIT OPEN" : "EXIT LOCKED";
     ui.exitStatus.classList.toggle("online", exitUnlocked);
+    const powerOutput = getPowerOutput();
+    ui.powerStatus.textContent = `AUXILIARY LIGHT: ${Math.round(powerOutput)}%`;
+    ui.powerIndicator.classList.toggle("low-power", powerOutput < 40);
+  }
+
+  function getPowerOutput() {
+    const outage = clamp(elapsed / 110, 0, 1);
+    const repairedCount = generators.filter(generator => generator.repaired).length;
+    return clamp(100 * (1 - outage * .78) + repairedCount * 18, 22, 100);
   }
 
   function loop(now) {
@@ -478,10 +489,27 @@
     for (const shot of projectiles) drawProjectile(shot);
     for (const particle of particles) drawParticle(particle);
     if (player) drawPlayer();
+    drawPowerOutage();
     if (damageFlash > 0) {
       ctx.fillStyle = `rgba(186, 59, 52, ${damageFlash * .28})`;
       ctx.fillRect(0, 0, width, height);
     }
+  }
+
+  function drawPowerOutage() {
+    if (!player) return;
+    const darkness = 1 - getPowerOutput() / 100;
+    if (darkness <= 0) return;
+
+    const lightRadius = Math.min(width, height) * (.92 - darkness * .34);
+    const flicker = elapsed > 5 ? Math.max(0, Math.sin(elapsed * 1.7)) * darkness * .045 : 0;
+    const veil = ctx.createRadialGradient(player.x, player.y, 12, player.x, player.y, lightRadius);
+    veil.addColorStop(0, `rgba(0, 0, 0, ${darkness * .035 + flicker})`);
+    veil.addColorStop(.38, `rgba(0, 0, 0, ${darkness * .22 + flicker})`);
+    veil.addColorStop(.72, `rgba(0, 0, 0, ${darkness * .58 + flicker})`);
+    veil.addColorStop(1, `rgba(0, 0, 0, ${darkness * .88 + flicker})`);
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, width, height);
   }
 
   function drawGround() {

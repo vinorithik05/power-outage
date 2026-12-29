@@ -107,13 +107,6 @@
             <div class="stat-icon">◷</div>
             <div class="stat-copy"><span>SHIFT TIME</span><b id="side-time">00:00</b></div>
           </div>
-          <div class="station-objective">
-            <div><span>GENERATOR STATUS</span><b id="generator-count">0 / 3</b></div>
-            <div class="generator-pips" aria-hidden="true">
-              <i id="generator-pip-1"></i><i id="generator-pip-2"></i><i id="generator-pip-3"></i>
-            </div>
-            <small id="exit-status">EXIT LOCKED</small>
-          </div>
           <div class="stat-item">
             <div class="stat-icon gold-icon">✦</div>
             <div class="stat-copy"><span>CELLS SALVAGED</span><b id="light-count">0</b></div>
@@ -122,6 +115,13 @@
             <div class="stat-icon red-icon">✕</div>
             <div class="stat-copy"><span>HOSTILES CLEARED</span><b id="kill-count">0</b></div>
           </div>
+        </div>
+        <div class="station-objective">
+          <div><span>GENERATOR STATUS</span><b id="generator-count">0 / 3</b></div>
+          <div class="generator-pips" aria-hidden="true">
+            <i id="generator-pip-1"></i><i id="generator-pip-2"></i><i id="generator-pip-3"></i>
+          </div>
+          <small id="exit-status">EXIT LOCKED</small>
         </div>
         <div class="loadout">
           <div class="section-label">FIELD KIT <span>01</span></div>
@@ -140,7 +140,7 @@
           <div class="tip-mark">✦</div>
           <div><b>TECHNICIAN'S NOTE</b><p>Stay clear of the turbine pits. Something is moving between the machines.</p></div>
         </div>
-        <div class="panel-footer"><span class="pulse-dot"></span> REPAIR ALL 3 · REACH EXIT</div>
+        <div class="panel-footer"><span class="pulse-dot" id="power-indicator"></span><span id="power-status">AUXILIARY LIGHT: 100%</span></div>
       </aside>
     </section>
     <footer class="page-footer"><span>MERIDIAN · UNIT 04</span><span>EMERGENCY POWER STATION</span><span>✦</span></footer>
