@@ -14,7 +14,7 @@
         <span class="brand-mark">✦</span>
         <span>BLACK<b>OUT</b></span>
       </a>
-      <div class="top-hint"><span class="pulse-dot"></span> GRID OFFLINE · SHIFT 01</div>
+      <div class="top-hint"><span class="pulse-dot"></span> LEVEL 01 · TUTORIAL</div>
       <button class="icon-button" id="sound-toggle" type="button" aria-label="Toggle sound" title="Toggle sound">♫</button>
     </header>
 
@@ -23,7 +23,7 @@
         <canvas id="game" aria-label="Game arena"></canvas>
         <div class="canvas-vignette" aria-hidden="true"></div>
         <div class="arena-top">
-          <div class="wave-chip"><span class="wave-icon">◈</span> SHIFT <b id="night-count">01</b></div>
+          <div class="wave-chip"><span class="wave-icon">◈</span> LEVEL <b id="night-count">01</b></div>
           <div class="timer" id="timer">00:00</div>
           <div class="enemy-chip"><span class="enemy-dot"></span><span id="enemy-count">0</span> NEARBY</div>
         </div>
@@ -56,11 +56,11 @@
 
         <div class="overlay" id="start-screen">
           <div class="overlay-card">
-            <div class="eyebrow"><span></span> BLACKOUT AT MERIDIAN STATION</div>
+            <div class="eyebrow"><span></span> SYSTEMS ORIENTATION · LEVEL 01</div>
             <h1>Keep the<br><em>current.</em></h1>
-            <p>Repair all three generators, then reach the exit. Keep the things in the dark off your back.</p>
+            <p>Learn the controls, repair two generators, then reach the exit. Hostiles and darkness build slowly.</p>
             <button class="primary-button" id="start-button" type="button">ENTER THE PLANT <span>→</span></button>
-            <div class="start-footnote">WASD / ARROWS TO MOVE <span>·</span> HOLD E TO REPAIR</div>
+            <div class="start-footnote">WASD / ARROWS TO MOVE <span>·</span> HOLD E NEAR A GENERATOR</div>
           </div>
         </div>
 
@@ -87,7 +87,7 @@
           <div class="overlay-card game-over-card">
             <div class="eyebrow"><span></span> GRID RESTORED · EXIT REACHED</div>
             <h1>Power<br><em>returned.</em></h1>
-            <p>You brought all three generators online in <b id="victory-time">00:00</b>.</p>
+            <p>You brought both generators online in <b id="victory-time">00:00</b>.</p>
             <button class="primary-button" id="victory-restart-button" type="button">RUN ANOTHER SHIFT <span>↻</span></button>
             <div class="start-footnote">MERIDIAN IS BACK ON THE GRID</div>
           </div>
@@ -119,7 +119,7 @@
         <div class="station-objective">
           <div><span>GENERATOR STATUS</span><b id="generator-count">0 / 3</b></div>
           <div class="generator-pips" aria-hidden="true">
-            <i id="generator-pip-1"></i><i id="generator-pip-2"></i><i id="generator-pip-3"></i>
+            <i id="generator-pip-1"></i><i id="generator-pip-2"></i>
           </div>
           <small id="exit-status">EXIT LOCKED</small>
         </div>
@@ -138,7 +138,7 @@
         </div>
         <div class="survival-tip">
           <div class="tip-mark">✦</div>
-          <div><b>TECHNICIAN'S NOTE</b><p>Stay clear of the turbine pits. Something is moving between the machines.</p></div>
+          <div><b>LEVEL 01 BRIEFING</b><p>Repair both generators with E, avoid the slow hostiles, and reach the lit exit.</p></div>
         </div>
         <div class="panel-footer"><span class="pulse-dot" id="power-indicator"></span><span id="power-status">AUXILIARY LIGHT: 100%</span></div>
       </aside>

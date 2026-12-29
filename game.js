@@ -31,8 +31,7 @@
     generatorCount: document.getElementById("generator-count"),
     generatorPips: [
       document.getElementById("generator-pip-1"),
-      document.getElementById("generator-pip-2"),
-      document.getElementById("generator-pip-3")
+      document.getElementById("generator-pip-2")
     ],
     exitStatus: document.getElementById("exit-status"),
     powerStatus: document.getElementById("power-status"),
@@ -48,6 +47,14 @@
     player: "#d8d0b6",
     enemy: "#a9504a",
     xp: "#78d8c0"
+  };
+
+  const LEVEL_ONE = {
+    number: 1,
+    generatorPositions: [[.18, .23], [.82, .23]],
+    darknessDuration: 180,
+    enemySpeed: 24,
+    maxEnemies: 18
   };
 
   let width = 0;
@@ -112,11 +119,7 @@
     damageFlash = 0;
     kills = 0;
     gathered = 0;
-    generators = [
-      { x: .18, y: .23, repaired: false, progress: 0 },
-      { x: .82, y: .23, repaired: false, progress: 0 },
-      { x: .50, y: .76, repaired: false, progress: 0 }
-    ];
+    generators = LEVEL_ONE.generatorPositions.map(([x, y]) => ({ x, y, repaired: false, progress: 0 }));
     repairTarget = -1;
     exitUnlocked = false;
     enemies = [];
@@ -174,7 +177,7 @@
     ui.enemyCount.textContent = enemies.length;
     ui.lightCount.textContent = gathered;
     ui.killCount.textContent = kills;
-    ui.night.textContent = String(Math.floor(elapsed / 60) + 1).padStart(2, "0");
+    ui.night.textContent = String(LEVEL_ONE.number).padStart(2, "0");
     ui.weaponLevel.textContent = player.weaponLevel;
     ui.speedLevel.textContent = player.speedLevel;
     const repairedCount = generators.filter(generator => generator.repaired).length;
@@ -188,9 +191,9 @@
   }
 
   function getPowerOutput() {
-    const outage = clamp(elapsed / 110, 0, 1);
+    const outage = clamp(elapsed / LEVEL_ONE.darknessDuration, 0, 1);
     const repairedCount = generators.filter(generator => generator.repaired).length;
-    return clamp(100 * (1 - outage * .78) + repairedCount * 18, 22, 100);
+    return clamp(100 * (1 - outage * .72) + repairedCount * 18, 28, 100);
   }
 
   function loop(now) {
@@ -221,11 +224,11 @@
     }
 
     const darkness = 1 - getPowerOutput() / 100;
-    const spawnInterval = Math.max(.34, 1.38 - elapsed * .0045 - darkness * .55);
+    const spawnInterval = Math.max(1.35, 2.1 - elapsed / (LEVEL_ONE.darknessDuration * 3) - darkness * .32);
     if (spawnClock >= spawnInterval) {
       spawnClock = 0;
       spawnEnemy();
-      if (enemies.length < 36 && Math.random() < .04 + darkness * .32) spawnEnemy();
+      if (enemies.length < LEVEL_ONE.maxEnemies && Math.random() < .015 + darkness * .12) spawnEnemy();
     }
 
     if (shotClock >= player.fireRate && enemies.length) {
@@ -246,14 +249,14 @@
       const ex = player.x - enemy.x;
       const ey = player.y - enemy.y;
       const distance = Math.hypot(ex, ey) || 1;
-      const aggression = 1 + darkness * (enemy.stalker ? .78 : .55);
+      const aggression = 1 + darkness * .18;
       moveEntity(enemy, (ex / distance) * enemy.speed * aggression * dt, (ey / distance) * enemy.speed * aggression * dt, solids);
       enemy.wobble += dt * 5;
       const contactX = player.x - enemy.x;
       const contactY = player.y - enemy.y;
       const contactDistance = Math.hypot(contactX, contactY) || 1;
       if (contactDistance < enemy.radius + player.radius && player.invulnerable <= 0) {
-        player.health -= enemy.damage * (1 + darkness * .22);
+        player.health -= enemy.damage * (1 + darkness * .12);
         player.invulnerable = .72;
         damageFlash = .18;
         playTone(145, .12, "sawtooth", .04);
@@ -387,7 +390,7 @@
   }
 
   function spawnEnemy() {
-    if (enemies.length >= 36) return;
+    if (enemies.length >= LEVEL_ONE.maxEnemies) return;
     const side = Math.floor(Math.random() * 4);
     const pad = 20;
     let x = Math.random() * width;
@@ -397,23 +400,19 @@
     if (side === 2) y = height - 22 - pad;
     if (side === 3) x = 22 + pad;
     const darkness = 1 - getPowerOutput() / 100;
-    const stalker = elapsed > 14 && darkness > .12 && Math.random() < darkness * .48;
-    const brute = !stalker && elapsed > 38 && Math.random() < .17;
-    const radius = stalker ? 7 : brute ? 13 : 9;
-    const speed = stalker
-      ? 61 + Math.min(elapsed * .12, 18) + darkness * 38
-      : (brute ? 31 : 43) + Math.min(elapsed * .17, 22) + darkness * 12;
+    const radius = 9;
+    const speed = LEVEL_ONE.enemySpeed + Math.min(elapsed * .025, 5) + darkness * 5;
     enemies.push({
       x, y,
       radius,
       speed,
-      health: stalker ? 28 : brute ? 64 : 34,
-      maxHealth: stalker ? 28 : brute ? 64 : 34,
-      damage: stalker ? 8 : brute ? 17 : 11,
+      health: 34,
+      maxHealth: 34,
+      damage: 7,
       wobble: Math.random() * Math.PI * 2,
       dead: false,
-      brute,
-      stalker
+      brute: false,
+      stalker: false
     });
   }
 
@@ -607,7 +606,7 @@
 
   function drawStation() {
     const scale = clamp(width / 600, .68, 1.15);
-    const angles = [-0.07, 0.06, -0.05];
+    const angles = [-0.07, 0.06];
     generatorSites().forEach((generator, index) => {
       drawGenerator(generator.x, generator.y, scale, angles[index], generator, index);
     });
