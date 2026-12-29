@@ -32,6 +32,7 @@
     speedLevel: document.getElementById("speed-level"),
     finalTime: document.getElementById("final-time"),
     finalLevel: document.getElementById("final-level"),
+    restartButtonLabel: document.getElementById("restart-button-label"),
     generatorCount: document.getElementById("generator-count"),
     generatorPips: [
       document.getElementById("generator-pip-1"),
@@ -671,6 +672,7 @@
     ui.repairPrompt.classList.add("hidden");
     ui.finalTime.textContent = formatTime(elapsed);
     ui.finalLevel.textContent = player.level;
+    ui.restartButtonLabel.textContent = `RETRY LEVEL ${String(mission.number).padStart(2, "0")}`;
     ui.over.classList.remove("hidden");
   }
 
@@ -681,15 +683,18 @@
       const nextMission = LEVELS[mission.number];
       ui.victoryEyebrow.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} COMPLETE`;
       ui.victoryHeading.innerHTML = `Next<br><em>level.</em>`;
-      ui.victoryMessage.textContent = `Level ${String(nextMission.number).padStart(2, "0")} brings ${nextMission.generatorPositions.length} generators, aggressive hostiles, and limited visibility. Level ${String(mission.number).padStart(2, "0")} cleared in `;
+      const briefing = nextMission.number === 2
+        ? "Three generators, faster hostiles, and moving arc fields await."
+        : "Four generators, relentless hostiles, and electrified floor zones await in the dark.";
+      ui.victoryMessage.textContent = `${briefing} Level ${String(mission.number).padStart(2, "0")} cleared in `;
       ui.victoryButtonLabel.textContent = `ENTER LEVEL ${String(nextMission.number).padStart(2, "0")}`;
       ui.victoryFootnote.textContent = nextMission.label;
     } else {
-      ui.victoryEyebrow.textContent = `LEVEL ${String(mission.number).padStart(2, "0")} COMPLETE · EXIT REACHED`;
-      ui.victoryHeading.innerHTML = `Power<br><em>returned.</em>`;
-      ui.victoryMessage.textContent = `You brought all ${generators.length} generators online in `;
-      ui.victoryButtonLabel.textContent = `REPLAY LEVEL ${String(mission.number).padStart(2, "0")}`;
-      ui.victoryFootnote.textContent = "MERIDIAN IS BACK ON THE GRID";
+      ui.victoryEyebrow.textContent = "CAMPAIGN COMPLETE · ALL SYSTEMS RESTORED";
+      ui.victoryHeading.innerHTML = `Station<br><em>restored.</em>`;
+      ui.victoryMessage.textContent = `You brought all ${generators.length} generators online and cleared the hard challenge in `;
+      ui.victoryButtonLabel.textContent = "RESTART CAMPAIGN";
+      ui.victoryFootnote.textContent = "START AGAIN FROM LEVEL 01";
     }
     ui.victory.classList.remove("hidden");
   }
@@ -1216,7 +1221,7 @@
   document.getElementById("start-button").addEventListener("click", () => startGame(1));
   document.getElementById("restart-button").addEventListener("click", () => startGame(mission.number));
   document.getElementById("victory-restart-button").addEventListener("click", () => {
-    startGame(Math.min(mission.number + 1, LEVELS.length));
+    startGame(mission.number < LEVELS.length ? mission.number + 1 : 1);
   });
   document.getElementById("sound-toggle").addEventListener("click", event => {
     audioOn = !audioOn;
