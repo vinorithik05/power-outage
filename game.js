@@ -26,12 +26,12 @@
 
   const keys = new Set();
   const palette = {
-    grass: "#172522",
-    grid: "rgba(160, 186, 152, .045)",
-    gold: "#f0bf68",
-    player: "#e7c780",
-    enemy: "#c66f67",
-    xp: "#a9d8bd"
+    grass: "#151a1b",
+    grid: "rgba(175, 188, 180, .055)",
+    gold: "#efb84f",
+    player: "#d8d0b6",
+    enemy: "#a9504a",
+    xp: "#78d8c0"
   };
 
   let width = 0;
@@ -54,12 +54,12 @@
   let audioContext;
 
   const upgrades = [
-    { id: "power", icon: "⌁", name: "Keen Arrows", detail: "Deal more damage with every shot.", apply: () => { player.damage += 7; player.weaponLevel += 1; } },
-    { id: "speed", icon: "➶", name: "Quickstep", detail: "Move faster and keep out of reach.", apply: () => { player.speed += 28; player.speedLevel += 1; } },
+    { id: "power", icon: "⌁", name: "Hotter Coils", detail: "Increase the sidearm's arc damage.", apply: () => { player.damage += 7; player.weaponLevel += 1; } },
+    { id: "speed", icon: "➶", name: "Insulated Boots", detail: "Move faster and keep out of reach.", apply: () => { player.speed += 28; player.speedLevel += 1; } },
     { id: "heart", icon: "♡", name: "Second Wind", detail: "Restore 35 health, up to your maximum.", apply: () => { player.health = Math.min(player.maxHealth, player.health + 35); } },
-    { id: "rapid", icon: "⁘", name: "Rapid Volley", detail: "Fire arrows more frequently.", apply: () => { player.fireRate = Math.max(.24, player.fireRate * .77); } },
-    { id: "vitality", icon: "✚", name: "Deep Reserves", detail: "Increase maximum health by 25.", apply: () => { player.maxHealth += 25; player.health += 25; } },
-    { id: "reach", icon: "✧", name: "Gathering Light", detail: "Draw in light from farther away.", apply: () => { player.magnet += 45; } }
+    { id: "rapid", icon: "⁘", name: "Fast Discharge", detail: "Cycle the sidearm faster.", apply: () => { player.fireRate = Math.max(.24, player.fireRate * .77); } },
+    { id: "vitality", icon: "✚", name: "Reinforced Suit", detail: "Increase maximum integrity by 25.", apply: () => { player.maxHealth += 25; player.health += 25; } },
+    { id: "reach", icon: "✧", name: "Cell Retriever", detail: "Pull salvage cells from farther away.", apply: () => { player.magnet += 45; } }
   ];
 
   function resize() {
@@ -354,6 +354,7 @@
     ctx.fillStyle = palette.grass;
     ctx.fillRect(0, 0, width, height);
     drawGround();
+    drawStation();
     for (const pickup of pickups) drawPickup(pickup);
     for (const enemy of enemies) drawEnemy(enemy);
     for (const shot of projectiles) drawProjectile(shot);
@@ -366,7 +367,7 @@
   }
 
   function drawGround() {
-    const step = 44;
+    const step = 48;
     const offsetX = player ? -((player.x * .09) % step) : 0;
     const offsetY = player ? -((player.y * .09) % step) : 0;
     ctx.strokeStyle = palette.grid;
@@ -375,19 +376,164 @@
     for (let x = offsetX; x < width; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
     for (let y = offsetY; y < height; y += step) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
     ctx.stroke();
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 22; i++) {
       const x = ((i * 127 + 41) % width);
       const y = ((i * 197 + 73) % height);
-      ctx.fillStyle = "rgba(165, 181, 139, .11)";
+      ctx.fillStyle = i % 3 === 0 ? "rgba(203, 169, 105, .12)" : "rgba(4, 8, 9, .18)";
       ctx.beginPath();
-      ctx.ellipse(x, y, 2.2, 1.1, i, 0, Math.PI * 2);
+      ctx.ellipse(x, y, 3 + i % 4, 1 + i % 2, i, 0, Math.PI * 2);
       ctx.fill();
     }
-    const glow = ctx.createRadialGradient(width * .5, height * .48, 20, width * .5, height * .48, Math.max(width, height) * .65);
-    glow.addColorStop(0, "rgba(66, 94, 68, .10)");
-    glow.addColorStop(1, "rgba(4, 9, 12, .34)");
-    ctx.fillStyle = glow;
+    ctx.strokeStyle = "rgba(177, 154, 104, .19)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(12, 12, width - 24, height - 24);
+    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = "rgba(221, 165, 71, .17)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(20, height * .5);
+    ctx.lineTo(width - 20, height * .5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const ambient = ctx.createRadialGradient(width * .5, height * .5, 25, width * .5, height * .5, Math.max(width, height) * .72);
+    ambient.addColorStop(0, "rgba(63, 81, 76, .13)");
+    ambient.addColorStop(1, "rgba(2, 5, 7, .77)");
+    ctx.fillStyle = ambient;
     ctx.fillRect(0, 0, width, height);
+
+    if (player) {
+      const lamp = ctx.createRadialGradient(player.x, player.y, 8, player.x, player.y, Math.min(width, height) * .48);
+      lamp.addColorStop(0, "rgba(232, 183, 91, .12)");
+      lamp.addColorStop(.35, "rgba(201, 145, 62, .045)");
+      lamp.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = lamp;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  function drawStation() {
+    const scale = clamp(width / 600, .68, 1.15);
+    const units = [
+      [.15, .26, -0.07],
+      [.82, .22, 0.06],
+      [.17, .76, 0.04],
+      [.83, .77, -0.05]
+    ];
+    for (const [px, py, angle] of units) {
+      drawGenerator(width * px, height * py, scale, angle);
+    }
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(97, 113, 109, .43)";
+    ctx.lineWidth = 5 * scale;
+    ctx.beginPath();
+    ctx.moveTo(width * .03, height * .07);
+    ctx.lineTo(width * .97, height * .07);
+    ctx.moveTo(width * .03, height * .93);
+    ctx.lineTo(width * .97, height * .93);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(203, 146, 61, .32)";
+    ctx.lineWidth = 1;
+    for (let x = 20; x < width; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, height * .07 - 2);
+      ctx.lineTo(x + 9, height * .07 + 2);
+      ctx.moveTo(x, height * .93 - 2);
+      ctx.lineTo(x + 9, height * .93 + 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    drawFloorMark(width * .5, height * .12, "GENERATOR HALL");
+    drawFloorMark(width * .5, height * .88, "DANGER · HIGH VOLTAGE");
+    drawFloorMark(width * .5, height * .5, "04");
+  }
+
+  function drawGenerator(x, y, scale, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+
+    const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 76);
+    glow.addColorStop(0, "rgba(212, 145, 59, .10)");
+    glow.addColorStop(1, "rgba(212, 145, 59, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(-78, -70, 156, 140);
+
+    ctx.fillStyle = "rgba(0, 0, 0, .48)";
+    ctx.fillRect(-39, -22, 84, 55);
+    ctx.fillStyle = "#29302e";
+    ctx.fillRect(-43, -27, 84, 51);
+    ctx.fillStyle = "#424843";
+    ctx.fillRect(-38, -23, 72, 43);
+    ctx.fillStyle = "#303735";
+    ctx.fillRect(-34, -19, 39, 35);
+    ctx.strokeStyle = "rgba(172, 178, 153, .32)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-38, -23, 72, 43);
+
+    ctx.fillStyle = "#212826";
+    ctx.beginPath();
+    ctx.arc(17, -2, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#666b5c";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(17, -2, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(185, 176, 134, .62)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      ctx.beginPath();
+      ctx.moveTo(17 + Math.cos(a) * 4, -2 + Math.sin(a) * 4);
+      ctx.lineTo(17 + Math.cos(a) * 11, -2 + Math.sin(a) * 11);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#b17b35";
+    ctx.fillRect(-29, -15, 5, 8);
+    ctx.fillStyle = "#56605b";
+    ctx.fillRect(-19, -15, 5, 8);
+    ctx.fillStyle = "#b94f39";
+    ctx.fillRect(-9, -15, 5, 8);
+
+    ctx.fillStyle = "#454c47";
+    ctx.fillRect(-30, 24, 8, 8);
+    ctx.fillRect(23, 24, 8, 8);
+    ctx.fillStyle = "#525950";
+    ctx.fillRect(-39, -35, 18, 8);
+    ctx.fillRect(16, -35, 18, 8);
+    ctx.fillStyle = "rgba(189, 145, 73, .8)";
+    ctx.fillRect(-30, -34, 3, 5);
+    ctx.fillRect(24, -34, 3, 5);
+
+    ctx.strokeStyle = "#343e3b";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-26, -28);
+    ctx.lineTo(-26, -44);
+    ctx.lineTo(-11, -44);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(192, 139, 62, .58)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-8, -14, 14, 26);
+    ctx.fillStyle = "rgba(227, 181, 93, .66)";
+    ctx.font = "5px 'DM Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("04-KW", -1, 1);
+
+    ctx.restore();
+  }
+
+  function drawFloorMark(x, y, label) {
+    ctx.save();
+    ctx.fillStyle = "rgba(194, 154, 91, .39)";
+    ctx.font = "8px 'DM Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(label, x, y);
+    ctx.restore();
   }
 
   function drawPlayer() {
@@ -395,21 +541,35 @@
     if (blink) return;
     ctx.save();
     ctx.translate(player.x, player.y);
-    ctx.fillStyle = "rgba(0, 0, 0, .3)";
-    ctx.beginPath(); ctx.ellipse(1, 10, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowColor = "rgba(240,191,104,.52)";
-    ctx.shadowBlur = 17;
-    ctx.fillStyle = palette.player;
-    ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(0, 0, 0, .5)";
+    ctx.beginPath(); ctx.ellipse(2, 10, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = "rgba(240,191,104,.65)";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#4a5754";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 9, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#f4e3b2";
-    ctx.beginPath(); ctx.arc(-3, -4, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(116, 88, 52, .9)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(5, -4); ctx.lineTo(13, -12); ctx.stroke();
-    ctx.strokeStyle = "rgba(255, 242, 207, .8)";
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(9, -8); ctx.lineTo(14, -13); ctx.stroke();
+    ctx.fillStyle = "#aaa78e";
+    ctx.beginPath(); ctx.ellipse(0, -6, 6, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d6a64f";
+    ctx.beginPath(); ctx.ellipse(0, -9, 7, 3.4, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-4, -9, 8, 2);
+    ctx.fillStyle = "#d5a74e";
+    ctx.fillRect(-8, -1, 4, 7);
+    ctx.fillRect(4, -1, 4, 7);
+    ctx.fillStyle = "#262b29";
+    ctx.fillRect(-6, 8, 4, 4);
+    ctx.fillRect(3, 8, 4, 4);
+    ctx.fillStyle = "#f1d27b";
+    ctx.beginPath(); ctx.arc(0, -1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c5c6ae";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(7, -2); ctx.lineTo(12, -9); ctx.stroke();
+    ctx.fillStyle = "#80d9cb";
+    ctx.shadowColor = "#80d9cb";
+    ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(12, -10, 2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -417,17 +577,27 @@
     ctx.save();
     ctx.translate(enemy.x, enemy.y + Math.sin(enemy.wobble) * 1.4);
     ctx.fillStyle = "rgba(0, 0, 0, .28)";
-    ctx.beginPath(); ctx.ellipse(1, enemy.radius * .7, enemy.radius * 1.1, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(1, enemy.radius * .7, enemy.radius * 1.3, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.shadowColor = enemy.brute ? "rgba(223,156,113,.35)" : "rgba(198,111,103,.35)";
     ctx.shadowBlur = 10;
-    ctx.fillStyle = enemy.brute ? "#a9795c" : palette.enemy;
-    ctx.beginPath(); ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = enemy.brute ? "#744d42" : palette.enemy;
+    ctx.beginPath();
+    ctx.moveTo(-enemy.radius, 2);
+    ctx.lineTo(-enemy.radius * .72, -enemy.radius * .8);
+    ctx.lineTo(-enemy.radius * .2, -enemy.radius * .48);
+    ctx.lineTo(enemy.radius * .35, -enemy.radius * 1.15);
+    ctx.lineTo(enemy.radius * .72, -enemy.radius * .4);
+    ctx.lineTo(enemy.radius, 2);
+    ctx.lineTo(enemy.radius * .48, enemy.radius * .8);
+    ctx.lineTo(-enemy.radius * .6, enemy.radius * .8);
+    ctx.closePath();
+    ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#272324";
-    ctx.beginPath(); ctx.arc(-3, -1, 1.5, 0, Math.PI * 2); ctx.arc(3, -1, 1.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#e7a58b";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(0, 5); ctx.lineTo(2, 4); ctx.stroke();
+    ctx.fillStyle = "#ffb36b";
+    ctx.shadowColor = "#ff734b";
+    ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(-3, -1, 1.4, 0, Math.PI * 2); ctx.arc(3, -1, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
     if (enemy.health < enemy.maxHealth) {
       ctx.fillStyle = "rgba(0,0,0,.5)";
       ctx.fillRect(-enemy.radius, -enemy.radius - 6, enemy.radius * 2, 2);
