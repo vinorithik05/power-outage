@@ -249,11 +249,15 @@
       const aggression = 1 + darkness * (enemy.stalker ? .78 : .55);
       moveEntity(enemy, (ex / distance) * enemy.speed * aggression * dt, (ey / distance) * enemy.speed * aggression * dt, solids);
       enemy.wobble += dt * 5;
-      if (distance < enemy.radius + player.radius && player.invulnerable <= 0) {
+      const contactX = player.x - enemy.x;
+      const contactY = player.y - enemy.y;
+      const contactDistance = Math.hypot(contactX, contactY) || 1;
+      if (contactDistance < enemy.radius + player.radius && player.invulnerable <= 0) {
         player.health -= enemy.damage * (1 + darkness * .22);
         player.invulnerable = .72;
         damageFlash = .18;
         playTone(145, .12, "sawtooth", .04);
+        moveEntity(player, (contactX / contactDistance) * 14, (contactY / contactDistance) * 14, solids);
         if (player.health <= 0) {
           player.health = 0;
           endGame();
