@@ -928,7 +928,7 @@
 
   function drawStation() {
     const scale = clamp(width / 600, .68, 1.15);
-    const angles = [-0.07, 0.06, -0.05];
+    const angles = [-0.07, 0.06, -0.05, 0.04];
     generatorSites().forEach((generator, index) => {
       drawGenerator(generator.x, generator.y, scale, angles[index], generator, index);
     });
